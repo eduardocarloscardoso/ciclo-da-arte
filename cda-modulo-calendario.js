@@ -70,15 +70,18 @@ function calRenderSidebar(nav){
   Object.keys(CAL_PAGES).forEach(function(id){var p=CAL_PAGES[id];
     nav.innerHTML+='<div class="nav-item '+(calEstado.page===id?'active':'')+'" id="nav-cal-'+id+'" onclick="navigateCalendario(\''+id+'\')" style="padding-left:32px;font-size:11.5px"><span class="nav-icon">'+p.icon+'</span>'+p.label+'</div>';});
 }
-async function navigateCalendario(page){
+async function navigateCalendario(page,opts){
   if(!calPodeLer()){showToast('Seu usuário não tem acesso ao Calendário.','info');return;}
   if(!CAL_PAGES[page])page='eventos';
-  currentProject=CAL_PROJETO;calEstado.page=page;renderSidebarNav();
+  var viaMkt=!!(opts&&opts.origem==='mkt');
+  // Aberto pelo Marketing: mantém o menu do Marketing na barra lateral
+  if(viaMkt){currentProject='mkt';window._crmPage='calcomercial';}else{currentProject=CAL_PROJETO;}
+  calEstado.page=page;renderSidebarNav();
   var iframeWrap=document.getElementById('financeiro-iframe-wrap');if(iframeWrap)iframeWrap.style.display='none';
   var p=CAL_PAGES[page];
-  document.getElementById('page-title').textContent='Calendário · '+p.label;
+  document.getElementById('page-title').textContent=(viaMkt?'Marketing — ':'Calendário · ')+p.label;
   var banner=isReadOnly()?'<div class="readonly-banner">👁 Modo somente leitura — você pode consultar, mas não alterar.</div>':'';
-  document.getElementById('main-content').innerHTML=banner+'<div class="ph"><h1>'+p.icon+' '+p.label+'</h1><p>Calendário · Eventos e ações comerciais</p></div><div id="cal-root"><div class="card">Carregando…</div></div>';
+  document.getElementById('main-content').innerHTML=banner+'<div class="ph"><h1>'+p.icon+' '+p.label+'</h1><p>'+(viaMkt?'Marketing':'Calendário')+' · Eventos e ações comerciais</p></div><div id="cal-root"><div class="card">Carregando…</div></div>';
   try{await calCarregar();if(document.getElementById('cal-root'))calRenderEventos();}
   catch(e){var r0=document.getElementById('cal-root');if(!r0)return;r0.innerHTML='<div class="card">Não foi possível carregar o calendário. Atualize a página e tente novamente.</div>';calErro(e,'Falha ao carregar o Calendário');}
 }

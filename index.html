@@ -35,7 +35,7 @@
 <script src="cda-modulo-planejamento.js?v=20261111-saldo-compras5"></script>
 <script src="cda-modulo-simulacoes.js?v=20261102-pecas-v1"></script>
 <script src="cda-modulo-canais.js?v=20261104-canal-centro-v1"></script>
-<script src="cda-modulo-calendario.js?v=20261102-menu-v2"></script>
+<script src="cda-modulo-calendario.js?v=20261128-mkt-v1"></script>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#0f1623;--navy2:#161f30;--navy3:#1e2b3f;--red:#e8334a;--red2:#c42a3f;--gold:#c9943a;--gold2:#f0c060;--teal:#2ec4b6;--purple:#9b72cf;--green:#3ec97a;--blue:#4a9eff;--white:#f5f3ee;--muted:#7a8499;--muted2:#a0aab8;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);--card:rgba(255,255,255,0.04);--card2:rgba(255,255,255,0.07);--ff-d:'Playfair Display',serif;--ff-b:'DM Sans',sans-serif;--ff-m:'DM Mono',monospace}
@@ -487,7 +487,9 @@ var CRM_PAGES={clientes:{icon:'👥',label:'Clientes'},compras:{icon:'🛒',labe
 // Submenu do módulo Estoque
 var ESTOQUE_PAGES={vendastipopeca:{icon:'🛍',label:'Vendas por Tipo de Peça'},vendascanal:{icon:'🏷',label:'Vendas por Canal'},planejcompras:{icon:'📈',label:'Planejamento de Compras'},tutorialestoque:{icon:'📘',label:'Tutorial'}};
 // Submenu do módulo Marketing (mídia paga + calendário editorial)
-var MKT_PAGES={campanhas:{icon:'📣',label:'Campanhas'},metaads:{icon:'🔗',label:'Integração Meta Ads'},orcamento:{icon:'💰',label:'Orçamento'},analytics:{icon:'📊',label:'Analytics'},calendariomkt:{icon:'📅',label:'Calendário Editorial'},simulacoes:{icon:'🤖',label:'Simulações IA'},tutorialmkt:{icon:'📘',label:'Tutorial'}};
+var MKT_PAGES={calcomercial:{icon:'📅',label:'Calendário Comercial'},calendariomkt:{icon:'🗓️',label:'Calendário Editorial'},biblioteca:{icon:'🖼️',label:'Biblioteca de Criativos',embreve:true},aprovacao:{icon:'✅',label:'Fluxo de Aprovação',embreve:true},marca:{icon:'🎨',label:'Marca',embreve:true},campanhas:{icon:'📣',label:'Campanhas'},orcamento:{icon:'💰',label:'Orçamento'},simulacoes:{icon:'🤖',label:'Simulações IA'},metaads:{icon:'🔗',label:'Integração Meta Ads'},analytics:{icon:'📊',label:'Analytics'},tutorialmkt:{icon:'📘',label:'Tutorial'}};
+// Ordem e grupos do menu do Marketing (Calendário Comercial veio do antigo projeto "Calendário")
+var MKT_MENU=[{page:'calcomercial'},{page:'calendariomkt'},{grupo:'Conteúdo e Criativos',pages:['biblioteca','aprovacao','marca']},{grupo:'Mídia Paga',pages:['campanhas','orcamento','simulacoes','metaads']},{grupo:'Análises e IA',pages:['analytics']},{page:'tutorialmkt'}];
 var acessoLabel={ceo:'CEO / Dono',gestor:'Gestora de Mkt',trafego:'Gestor de Tráfego',social:'Social Media',copy:'Copywriter',revendas:'Gestor de Revendas'};
 var COLORS=['red','gold','teal','purple','green','blue'];
 var cu=null,EQUIPE=[],ACOES=[],MODULOS=[],TAREFAS=[],expandedAcoes={};
@@ -641,6 +643,7 @@ function renderSidebarNav(){
   nav.innerHTML+='<div class="sb-section">Projetos</div>';
   Object.keys(PROJETOS).forEach(function(key){
     if(!canAccessProject(key))return;
+    if(key==='calendario')return; // Calendário Comercial agora fica dentro do Marketing
     var p=PROJETOS[key];
     var active=currentProject===key?'active':'';
     nav.innerHTML+='<div class="nav-item '+active+'" id="nav-proj-'+key+'" onclick="openProject(\''+key+'\')"><span class="nav-icon">'+p.icon+'</span>'+p.label+'</div>';
@@ -716,10 +719,16 @@ function renderSidebarNav(){
   }
   if(currentProject==='mkt'){
     nav.innerHTML+='<div class="sb-section">Marketing</div>';
-    Object.keys(MKT_PAGES).forEach(function(id){
+    var mktItem=function(id,pad){
+      if(id==='calcomercial'&&!canAccessProject('calendario'))return;
       var p=MKT_PAGES[id];
       var activeSub=(window._crmPage===id)?'active':'';
-      nav.innerHTML+='<div class="nav-item '+activeSub+'" id="nav-mkt-'+id+'" onclick="navigateMkt(\''+id+'\')" style="padding-left:32px;font-size:11.5px"><span class="nav-icon">'+p.icon+'</span>'+p.label+'</div>';
+      nav.innerHTML+='<div class="nav-item '+activeSub+'" id="nav-mkt-'+id+'" onclick="navigateMkt(\''+id+'\')" style="padding-left:'+pad+'px;font-size:11.5px"><span class="nav-icon">'+p.icon+'</span>'+p.label+(p.embreve?' <span style="font-size:9.5px;opacity:.55">(em breve)</span>':'')+'</div>';
+    };
+    MKT_MENU.forEach(function(m){
+      if(m.page){mktItem(m.page,32);return;}
+      nav.innerHTML+='<div style="padding:10px 12px 3px 32px;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.5">'+m.grupo+'</div>';
+      m.pages.forEach(function(id){mktItem(id,40);});
     });
   }
 }
@@ -787,12 +796,18 @@ function hubRestaurarBackupFinanceiro(el){
   });
 }
 async function navigateMkt(pageId){
+  if(pageId==='calcomercial'){if(typeof navigateCalendario==='function')navigateCalendario('eventos',{origem:'mkt'});return;}
   window._crmPage=pageId;
   renderSidebarNav();
   document.getElementById('page-title').textContent='Marketing — '+(MKT_PAGES[pageId]?MKT_PAGES[pageId].label:pageId);
   var el=document.getElementById('main-content');
   var roBanner=isReadOnly()?'<div class="readonly-banner">👁 Modo somente leitura — seu usuário não tem permissão para alterar dados neste sistema.</div>':'';
   var podeEditar=!isReadOnly();
+  if(MKT_PAGES[pageId]&&MKT_PAGES[pageId].embreve){
+    var pg=MKT_PAGES[pageId];
+    el.innerHTML='<div class="ph"><h1>'+pg.icon+' '+pg.label+'</h1><p>Marketing · Conteúdo e Criativos</p></div><div class="card" style="padding:28px;text-align:center;opacity:.8">🚧 Em breve. Este item faz parte de Conteúdo e Criativos e será construído numa próxima etapa.</div>';
+    return;
+  }
   if(pageId==='campanhas'){
     el.innerHTML=roBanner+'<div class="crm-embed"><div id="container-mkt-campanhas"></div></div>';
     montarModuloMktCampanhas('container-mkt-campanhas',{editavel:podeEditar});
