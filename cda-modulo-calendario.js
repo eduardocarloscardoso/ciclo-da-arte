@@ -47,8 +47,9 @@ function calNum(raw){
   var t=String(raw).trim().replace(/R\$\s*/gi,'').replace(/\s/g,'');if(!t)return null;
   var n=t.indexOf(',')>=0?t.replace(/\./g,'').replace(',','.'):t;n=parseFloat(n);return isNaN(n)?null:n;
 }
-function calPodeLer(){return typeof canAccessProject==='function'&&canAccessProject(CAL_PROJETO);}
-function calPodeEditar(){return calPodeLer()&&!isReadOnly()&&(typeof podeEscreverSubmodulo!=='function'||podeEscreverSubmodulo(CAL_PROJETO,'eventos'));}
+// Acesso: caixa "Calendário" do Credenciamento (até a etapa 3) + permissão Marketing › Calendário Comercial
+function calPodeLer(){return typeof canAccessProject==='function'&&canAccessProject(CAL_PROJETO)&&(typeof podeVerSubmodulo!=='function'||podeVerSubmodulo('mkt','calcomercial'));}
+function calPodeEditar(){return calPodeLer()&&(typeof podeEscreverSubmodulo!=='function'?!isReadOnly():podeEscreverSubmodulo('mkt','calcomercial'));}
 function calErro(e,padrao){
   var m=e&&e.response&&e.response.data&&(e.response.data.message||e.response.data.hint||e.response.data.details);
   console.error('[Calendário]',e);showToast(m||padrao,'error');
@@ -80,7 +81,7 @@ async function navigateCalendario(page,opts){
   var iframeWrap=document.getElementById('financeiro-iframe-wrap');if(iframeWrap)iframeWrap.style.display='none';
   var p=CAL_PAGES[page];
   document.getElementById('page-title').textContent=(viaMkt?'Marketing — ':'Calendário · ')+p.label;
-  var banner=isReadOnly()?'<div class="readonly-banner">👁 Modo somente leitura — você pode consultar, mas não alterar.</div>':'';
+  var banner=!calPodeEditar()?'<div class="readonly-banner">👁 Modo somente leitura — você pode consultar, mas não alterar.</div>':'';
   document.getElementById('main-content').innerHTML=banner+'<div class="ph"><h1>'+p.icon+' '+p.label+'</h1><p>'+(viaMkt?'Marketing':'Calendário')+' · Eventos e ações comerciais</p></div><div id="cal-root"><div class="card">Carregando…</div></div>';
   try{await calCarregar();if(document.getElementById('cal-root'))calRenderEventos();}
   catch(e){var r0=document.getElementById('cal-root');if(!r0)return;r0.innerHTML='<div class="card">Não foi possível carregar o calendário. Atualize a página e tente novamente.</div>';calErro(e,'Falha ao carregar o Calendário');}

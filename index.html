@@ -35,7 +35,7 @@
 <script src="cda-modulo-planejamento.js?v=20261111-saldo-compras5"></script>
 <script src="cda-modulo-simulacoes.js?v=20261102-pecas-v1"></script>
 <script src="cda-modulo-canais.js?v=20261104-canal-centro-v1"></script>
-<script src="cda-modulo-calendario.js?v=20261128-mkt-v1"></script>
+<script src="cda-modulo-calendario.js?v=20261128-mkt-v2"></script>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#0f1623;--navy2:#161f30;--navy3:#1e2b3f;--red:#e8334a;--red2:#c42a3f;--gold:#c9943a;--gold2:#f0c060;--teal:#2ec4b6;--purple:#9b72cf;--green:#3ec97a;--blue:#4a9eff;--white:#f5f3ee;--muted:#7a8499;--muted2:#a0aab8;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);--card:rgba(255,255,255,0.04);--card2:rgba(255,255,255,0.07);--ff-d:'Playfair Display',serif;--ff-b:'DM Sans',sans-serif;--ff-m:'DM Mono',monospace}
@@ -721,6 +721,7 @@ function renderSidebarNav(){
     nav.innerHTML+='<div class="sb-section">Marketing</div>';
     var mktItem=function(id,pad){
       if(id==='calcomercial'&&!canAccessProject('calendario'))return;
+      if(!podeVerSubmodulo('mkt',id))return;
       var p=MKT_PAGES[id];
       var activeSub=(window._crmPage===id)?'active':'';
       nav.innerHTML+='<div class="nav-item '+activeSub+'" id="nav-mkt-'+id+'" onclick="navigateMkt(\''+id+'\')" style="padding-left:'+pad+'px;font-size:11.5px"><span class="nav-icon">'+p.icon+'</span>'+p.label+(p.embreve?' <span style="font-size:9.5px;opacity:.55">(em breve)</span>':'')+'</div>';
@@ -770,7 +771,7 @@ async function openProject(key){
     return;
   }
   if(key==='estoque'){navigateCRM('vendastipopeca');return;}
-  if(key==='mkt'){navigateMkt('campanhas');return;}
+  if(key==='mkt'){var mktIni=['campanhas'].concat(Object.keys(MKT_PAGES)).filter(function(id){return !MKT_PAGES[id].embreve&&podeVerSubmodulo('mkt',id)&&(id!=='calcomercial'||canAccessProject('calendario'));})[0]||'tutorialmkt';navigateMkt(mktIni);return;}
   if(key==='sac'){el.innerHTML=roBanner+'<div class="ph"><h1>🎧 SAC Cliente</h1><p>Atendimento e suporte</p></div><div class="rec-box"><div class="rec-title">🚧 Em construção</div><p>Módulo novo — aguardando definição de escopo.</p></div>';return;}
   if(key==='calendario'){if(typeof navigateCalendario==='function'){navigateCalendario('eventos');return;}el.innerHTML=roBanner+'<div class="ph"><h1>📅 Calendário</h1></div><div class="card">Módulo indisponível — atualize a página.</div>';return;}
 }
@@ -796,13 +797,14 @@ function hubRestaurarBackupFinanceiro(el){
   });
 }
 async function navigateMkt(pageId){
+  if(MKT_PAGES[pageId]&&!podeVerSubmodulo('mkt',pageId)){showToast('Você não tem permissão para acessar este submódulo.','error');return;}
   if(pageId==='calcomercial'){if(typeof navigateCalendario==='function')navigateCalendario('eventos',{origem:'mkt'});return;}
   window._crmPage=pageId;
   renderSidebarNav();
   document.getElementById('page-title').textContent='Marketing — '+(MKT_PAGES[pageId]?MKT_PAGES[pageId].label:pageId);
   var el=document.getElementById('main-content');
-  var roBanner=isReadOnly()?'<div class="readonly-banner">👁 Modo somente leitura — seu usuário não tem permissão para alterar dados neste sistema.</div>':'';
-  var podeEditar=!isReadOnly();
+  var podeEditar=podeEscreverSubmodulo('mkt',pageId);
+  var roBanner=!podeEditar?'<div class="readonly-banner">👁 Modo somente leitura — seu usuário não tem permissão para alterar dados neste submódulo.</div>':'';
   if(MKT_PAGES[pageId]&&MKT_PAGES[pageId].embreve){
     var pg=MKT_PAGES[pageId];
     el.innerHTML='<div class="ph"><h1>'+pg.icon+' '+pg.label+'</h1><p>Marketing · Conteúdo e Criativos</p></div><div class="card" style="padding:28px;text-align:center;opacity:.8">🚧 Em breve. Este item faz parte de Conteúdo e Criativos e será construído numa próxima etapa.</div>';
