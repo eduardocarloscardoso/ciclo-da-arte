@@ -1316,7 +1316,7 @@ function credForm(u,catalogo,permissoesExistentes){
   return'<div class="form-group"><label class="form-label">Nome completo</label><input class="form-input" id="cf-name" value="'+(v.name||'')+'" placeholder="Ex: João Silva"></div>'
   +'<div class="form-group"><label class="form-label">Cargo</label><input class="form-input" id="cf-role" value="'+(v.role||'')+'" placeholder="Ex: Atendente SAC"></div>'
   +'<div class="form-group"><label class="form-label">E-mail (login)</label><input class="form-input" id="cf-email" type="email" value="'+(v.email||'')+'" placeholder="email@empresa.com — deixe em branco se não vai logar"></div>'
-  +'<div class="form-group"><label class="form-label">Senha</label><input class="form-input" id="cf-pass" value="'+(v.pass||'')+'" placeholder="Senha de acesso — deixe em branco se não vai logar"></div>'
+  +'<div class="form-group"><label class="form-label">'+(u&&u.email?'Nova senha':'Senha')+'</label><input class="form-input" id="cf-pass" type="password" autocomplete="new-password" value="" placeholder="'+(u&&u.email?'Deixe em branco para manter a senha atual':'Mínimo 6 caracteres — deixe em branco se não vai logar')+'"></div>'
   +'<div class="form-group"><label class="form-label">Cor do Avatar</label><select class="form-input" id="cf-color">'+colorOpts+'</select></div>'
   +'<div class="form-group"><label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="checkbox" id="cf-admin" '+(v.is_admin?'checked':'')+'> Administrador do sistema (acesso total + credenciamento)</label></div>'
   +'<div class="form-group"><label class="form-label">Tipo de Permissão (geral, legado)</label><select class="form-input" id="cf-permissao"><option value="leitura_escrita"'+((!v.permissao||v.permissao==='leitura_escrita')?' selected':'')+'>Leitura e Escrita</option><option value="leitura"'+(v.permissao==='leitura'?' selected':'')+'>Somente Leitura</option></select></div>'
@@ -1332,7 +1332,7 @@ function validateCredForm(d,excludeId){
   if(!d.name){showToast('Nome é obrigatório','error');return false;}
   if(d.email||d.pass){
     if(!d.email||!d.email.includes('@')){showToast('E-mail inválido (ou deixe e-mail e senha em branco pra cadastrar sem login)','error');return false;}
-    if(!d.pass||d.pass.length<4){showToast('Senha mínima: 4 caracteres (ou deixe e-mail e senha em branco pra cadastrar sem login)','error');return false;}
+    if(d.pass&&d.pass.length<6){showToast('A senha precisa ter pelo menos 6 caracteres','error');return false;}
   }
   if(d.email&&EQUIPE.find(function(u){return u.email===d.email&&u.id!==excludeId;})){showToast('E-mail já cadastrado','error');return false;}
   if(!d.is_admin&&!d.projetos.length){showToast('Selecione ao menos um projeto','error');return false;}
@@ -1408,31 +1408,48 @@ async function sincronizarPermissoesSubmodulo(equipeId){
     if(error)console.error('Erro ao salvar permissões de submódulo:',error);
   }
 }
+// Conta de login (Supabase Auth) sincronizada pela Edge Function cda-usuario-login (só admin).
+// A senha nunca é gravada na tabela equipe.
+async function credSincronizarLogin(acao,email,senha,emailAnterior){
+  var cab={};try{var ses=(await sbAuth.auth.getSession()).data.session;if(ses)cab={Authorization:'Bearer '+ses.access_token};}catch(_){}
+  var r=await cdaClient.functions.invoke('cda-usuario-login',{headers:cab,body:{acao:acao,email:email||'',senha:senha||'',email_anterior:emailAnterior||''}});
+  if(r.error){var det='';try{det=(await r.error.context.json()).error;}catch(_){}throw new Error(det||r.error.message);}
+  if(!r.data||!r.data.ok)throw new Error((r.data&&r.data.error)||'Falha ao atualizar o login');
+  return r.data;
+}
 async function saveCredAdd(){
   var d=getCredFormData();if(!validateCredForm(d,null))return;
+  if(d.email&&!d.pass){showToast('Informe uma senha (mínimo 6 caracteres) para criar o login','error');return;}
+  var senha=d.pass;d.pass=null;
   d.initials=initials(d.name);d.acesso=null;d.tipo='Interno';
   try{
+    if(d.email){try{await credSincronizarLogin('salvar',d.email,senha,'');}catch(eL){showToast('Login não criado: '+eL.message,'error');return;}}
     var res=await sb.post('equipe',d);
     var novoUsuario=res[0]||Object.assign({id:Date.now()},d);
     EQUIPE.push(novoUsuario);
     if(novoUsuario.id)await sincronizarPermissoesSubmodulo(novoUsuario.id);
-    closeModal();openProject('credenciamento');showToast(d.name+' cadastrado! ⚠️ Peça ao Claude para ativar o acesso de login deste usuário.','info');
+    closeModal();openProject('credenciamento');showToast(d.name+' cadastrado'+(d.email?' com login ativo.':' (sem login).'),'success');
   }
   catch(e){console.error(e);showToast('Erro ao salvar: '+((e&&(e.message||e.details||e.hint))||'erro desconhecido'),'error');}
 }
 async function saveCredEdit(id){
   var d=getCredFormData();if(!validateCredForm(d,id))return;
+  var antes=EQUIPE.find(function(x){return x.id===id;})||{};
+  var senha=d.pass;d.pass=null;
   d.initials=initials(d.name);
   try{
+    if(d.email){try{await credSincronizarLogin('salvar',d.email,senha,antes.email||'');}catch(eL){showToast('Nada foi salvo — login: '+eL.message,'error');return;}}
     await sb.patch('equipe',id,d);
     await sincronizarPermissoesSubmodulo(id);
-    var idx=EQUIPE.findIndex(function(x){return x.id===id;});Object.assign(EQUIPE[idx],d);if(cu.id===id){Object.assign(cu,{name:d.name,color:d.color,initials:d.initials,is_admin:d.is_admin,permissao:d.permissao,projetos:d.projetos});await setupProjectSidebar();}closeModal();openProject('credenciamento');showToast('Usuário atualizado! ⚠️ Se mudou a senha, peça ao Claude para atualizar o acesso de login também.','info');
+    var idx=EQUIPE.findIndex(function(x){return x.id===id;});Object.assign(EQUIPE[idx],d);if(cu.id===id){Object.assign(cu,{name:d.name,color:d.color,initials:d.initials,is_admin:d.is_admin,permissao:d.permissao,projetos:d.projetos});await setupProjectSidebar();}closeModal();openProject('credenciamento');showToast('Usuário atualizado'+(senha?' (senha de login alterada).':'.'),'success');
   }
   catch(e){console.error(e);showToast('Erro ao salvar: '+((e&&(e.message||e.details||e.hint))||'erro desconhecido'),'error');}
 }
 async function deleteCred(id){
   var u=EQUIPE.find(function(x){return x.id===id;});
-  try{await sb.del('equipe',id);EQUIPE=EQUIPE.filter(function(x){return x.id!==id;});closeModal();openProject('credenciamento');showToast(u.name+' removido','success');}
+  try{
+    if(u&&u.email){try{await credSincronizarLogin('remover',u.email,'','');}catch(eL){showToast('Usuário não removido — login: '+eL.message,'error');return;}}
+    await sb.del('equipe',id);EQUIPE=EQUIPE.filter(function(x){return x.id!==id;});closeModal();openProject('credenciamento');showToast(u.name+' removido','success');}
   catch(e){showToast('Erro ao remover','error');}
 }
 
