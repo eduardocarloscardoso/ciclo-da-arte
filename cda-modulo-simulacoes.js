@@ -115,12 +115,17 @@ function paSimCalc(B,metas){
 async function paSimCampanha(){
   var D=await paSimCarregar();paSim.dados=D;
   var root=document.getElementById('pa-root');
-  if(!D.camp){root.innerHTML='<div class="card">Nenhuma campanha cadastrada. Crie a campanha em <b>Calendário › 🏷 Campanhas</b> e ligue os eventos a ela.</div>';return;}
+  if(!D.camp){root.innerHTML='<div class="card">Nenhuma campanha cadastrada. Crie a campanha em <b>Marketing › Calendário Comercial › 🏷 Campanhas</b> e ligue os eventos a ela.'+paSimBotaoCal()+'</div>';return;}
   var B=paSimBase(D);D.B=B;
   var cen=paSim.cenarioId?D.cenarios.find(function(c){return String(c.id)===String(paSim.cenarioId);}):null;
   if(paSim.cenarioId&&!cen){paSim.cenarioId='';paSim.metas=null;}
   if(!paSim.metas)paSim.metas=paSimMetasDe(B,cen),paSim.alterado=false;
   paSimRender();
+}
+// Atalho para o Calendário Comercial (Marketing), só para quem tem permissão de vê-lo
+function paSimBotaoCal(){
+  var pode=typeof canAccessProject==='function'&&canAccessProject('mkt')&&(typeof podeVerSubmodulo!=='function'||podeVerSubmodulo('mkt','calcomercial'));
+  return pode?' <button class="btn btn-ghost btn-sm" onclick="navigateMkt(\'calcomercial\')" title="Eventos e campanhas que alimentam esta simulação">📅 Abrir Calendário Comercial</button>':'';
 }
 function paSimRender(){
   var D=paSim.dados,B=D.B,R=paSimCalc(B,paSim.metas),ed=paPodeEditar(),S=R.S;
@@ -130,6 +135,7 @@ function paSimRender(){
     '<label>Cenário<select id="pa-sim-cen" onchange="paSimTrocarCenario(this.value)"><option value="">Calendário (projeção)</option>'+D.cenarios.map(function(c){return '<option value="'+c.id+'"'+(String(c.id)===String(paSim.cenarioId)?' selected':'')+'>💾 '+paEsc(c.nome)+'</option>';}).join('')+'</select></label>';
   var acoes=(ed?'<button class="btn btn-primary btn-sm" onclick="paSimSalvarCenario()">💾 Salvar cenário</button>'+(cen?'<button class="btn btn-ghost btn-sm" onclick="paSimExcluirCenario()">🗑 Excluir cenário</button>':''):'')+
     '<button class="btn btn-ghost btn-sm" onclick="paSimRestaurar()" title="Volta as metas para a projeção do Calendário">↺ Projeção do Calendário</button>'+
+    paSimBotaoCal()+
     '<button class="btn btn-ghost btn-sm" onclick="paTutorialInformativo(\'simcampanha\')">ℹ️ Tutorial Informativo</button>';
   var h='<div class="pa-filtros">'+sel+'<div class="pa-acoes">'+acoes+'</div></div>';
   h+='<div class="pa-barra-res"><span>🏷 <b>'+paEsc(D.camp.nome)+'</b> · '+paSimDataBR(D.camp.inicio)+' a '+paSimDataBR(D.camp.fim)+' · Orçamento '+D.ano+

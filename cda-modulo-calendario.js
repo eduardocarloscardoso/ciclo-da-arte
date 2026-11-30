@@ -47,8 +47,8 @@ function calNum(raw){
   var t=String(raw).trim().replace(/R\$\s*/gi,'').replace(/\s/g,'');if(!t)return null;
   var n=t.indexOf(',')>=0?t.replace(/\./g,'').replace(',','.'):t;n=parseFloat(n);return isNaN(n)?null:n;
 }
-// Acesso: caixa "Calendário" do Credenciamento (até a etapa 3) + permissão Marketing › Calendário Comercial
-function calPodeLer(){return typeof canAccessProject==='function'&&canAccessProject(CAL_PROJETO)&&(typeof podeVerSubmodulo!=='function'||podeVerSubmodulo('mkt','calcomercial'));}
+// Acesso: permissão Marketing › Calendário Comercial (Credenciamento)
+function calPodeLer(){return typeof canAccessProject==='function'&&canAccessProject('mkt')&&(typeof podeVerSubmodulo!=='function'||podeVerSubmodulo('mkt','calcomercial'));}
 function calPodeEditar(){return calPodeLer()&&(typeof podeEscreverSubmodulo!=='function'?!isReadOnly():podeEscreverSubmodulo('mkt','calcomercial'));}
 function calErro(e,padrao){
   var m=e&&e.response&&e.response.data&&(e.response.data.message||e.response.data.hint||e.response.data.details);
@@ -74,7 +74,7 @@ function calRenderSidebar(nav){
 async function navigateCalendario(page,opts){
   if(!calPodeLer()){showToast('Seu usuário não tem acesso ao Calendário.','info');return;}
   if(!CAL_PAGES[page])page='eventos';
-  var viaMkt=!!(opts&&opts.origem==='mkt');
+  var viaMkt=true; // desde a etapa 3 o Calendário Comercial só abre dentro do Marketing
   // Aberto pelo Marketing: mantém o menu do Marketing na barra lateral
   if(viaMkt){currentProject='mkt';window._crmPage='calcomercial';}else{currentProject=CAL_PROJETO;}
   calEstado.page=page;renderSidebarNav();

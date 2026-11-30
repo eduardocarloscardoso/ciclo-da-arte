@@ -33,9 +33,9 @@
 <script src="cda-modulo-marketing.js?v=20261022-auth-edge"></script>
 <script src="cda-modulo-orcamento-vendas.js?v=20261021-private-label-projeto-telas-v11"></script>
 <script src="cda-modulo-planejamento.js?v=20261111-saldo-compras5"></script>
-<script src="cda-modulo-simulacoes.js?v=20261102-pecas-v1"></script>
+<script src="cda-modulo-simulacoes.js?v=20261130-cal-v1"></script>
 <script src="cda-modulo-canais.js?v=20261104-canal-centro-v1"></script>
-<script src="cda-modulo-calendario.js?v=20261128-mkt-v2"></script>
+<script src="cda-modulo-calendario.js?v=20261130-mkt-v3"></script>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#0f1623;--navy2:#161f30;--navy3:#1e2b3f;--red:#e8334a;--red2:#c42a3f;--gold:#c9943a;--gold2:#f0c060;--teal:#2ec4b6;--purple:#9b72cf;--green:#3ec97a;--blue:#4a9eff;--white:#f5f3ee;--muted:#7a8499;--muted2:#a0aab8;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);--card:rgba(255,255,255,0.04);--card2:rgba(255,255,255,0.07);--ff-d:'Playfair Display',serif;--ff-b:'DM Sans',sans-serif;--ff-m:'DM Mono',monospace}
@@ -663,7 +663,6 @@ function renderSidebarNav(){
     });
   }
   if(currentProject==='planejamento_anual'&&typeof paRenderSidebar==='function'){paRenderSidebar(nav);}
-  if(currentProject==='calendario'&&typeof calRenderSidebar==='function'){calRenderSidebar(nav);}
   // Se o projeto ativo tiver submenu (hoje só Marketing), mostra embaixo
   if(currentProject==='marketing'&&RC[cu.role]){
     nav.innerHTML+='<div class="sb-section">Gestão de Projetos</div>';
@@ -720,7 +719,6 @@ function renderSidebarNav(){
   if(currentProject==='mkt'){
     nav.innerHTML+='<div class="sb-section">Marketing</div>';
     var mktItem=function(id,pad){
-      if(id==='calcomercial'&&!canAccessProject('calendario'))return;
       if(!podeVerSubmodulo('mkt',id))return;
       var p=MKT_PAGES[id];
       var activeSub=(window._crmPage===id)?'active':'';
@@ -771,9 +769,9 @@ async function openProject(key){
     return;
   }
   if(key==='estoque'){navigateCRM('vendastipopeca');return;}
-  if(key==='mkt'){var mktIni=['campanhas'].concat(Object.keys(MKT_PAGES)).filter(function(id){return !MKT_PAGES[id].embreve&&podeVerSubmodulo('mkt',id)&&(id!=='calcomercial'||canAccessProject('calendario'));})[0]||'tutorialmkt';navigateMkt(mktIni);return;}
+  if(key==='mkt'){var mktIni=['campanhas'].concat(Object.keys(MKT_PAGES)).filter(function(id){return !MKT_PAGES[id].embreve&&podeVerSubmodulo('mkt',id);})[0]||'tutorialmkt';navigateMkt(mktIni);return;}
   if(key==='sac'){el.innerHTML=roBanner+'<div class="ph"><h1>🎧 SAC Cliente</h1><p>Atendimento e suporte</p></div><div class="rec-box"><div class="rec-title">🚧 Em construção</div><p>Módulo novo — aguardando definição de escopo.</p></div>';return;}
-  if(key==='calendario'){if(typeof navigateCalendario==='function'){navigateCalendario('eventos');return;}el.innerHTML=roBanner+'<div class="ph"><h1>📅 Calendário</h1></div><div class="card">Módulo indisponível — atualize a página.</div>';return;}
+  if(key==='calendario'){navigateMkt('calcomercial');return;} // projeto antigo: o Calendário Comercial agora vive no Marketing
 }
 
 function garantirIframeFinanceiroCarregado(callback){
@@ -1299,7 +1297,7 @@ function renderCredenciamento(el){
   +'<div class="card"><div class="card-title"><div class="cdot red"></div>Usuários Cadastrados</div>'
   +'<div class="tbl-wrap"><table><thead><tr><th>Nome</th><th>Cargo</th><th>E-mail</th><th>Admin</th><th>Permissão</th><th>Projetos</th><th>Ações</th></tr></thead><tbody>'
   +EQUIPE.map(function(u){
-    var projs=(u.projetos||[]).map(function(k){return PROJETOS[k]?PROJETOS[k].icon:'';}).join(' ')||'—';
+    var projs=(u.projetos||[]).filter(function(k){return k!=='calendario';}).map(function(k){return PROJETOS[k]?PROJETOS[k].icon:'';}).join(' ')||'—';
     return '<tr><td><div style="display:flex;align-items:center;gap:9px"><div class="av '+(u.color||'red')+'">'+(u.initials||'?')+'</div><div class="td-name">'+u.name+'</div></div></td>'
     +'<td style="font-size:12px">'+(u.role||'—')+'</td>'
     +'<td style="font-family:var(--ff-m);font-size:11px;color:var(--muted2)">'+u.email+'</td>'
@@ -1323,7 +1321,7 @@ function credForm(u,catalogo,permissoesExistentes){
   +'<div class="form-group"><label class="form-label">Projetos Permitidos</label><div style="border:1px solid var(--border2);border-radius:8px;padding:10px 14px">'+projChecksGlobal(v.projetos)+'</div></div>'
   +'<div class="form-group"><label class="form-label">Permissões por Submódulo <span style="font-weight:400;color:var(--muted2)">(marque um projeto acima pra ver os submódulos dele — já nascem com a permissão geral, ajuste só as exceções)</span></label><div style="border:1px solid var(--border2);border-radius:8px;padding:10px 14px;max-height:260px;overflow-y:auto">'+renderPermissoesSubmodulo(catalogo||[],permissoesExistentes||[],v.projetos,v.permissao)+'</div></div>';
 }
-function projChecksGlobal(sel){return Object.keys(PROJETOS).map(function(k){var c=(sel||[]).indexOf(k)>=0;return'<label style="display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 0"><input type="checkbox" class="cred-proj-chk" value="'+k+'" '+(c?'checked':'')+'> '+PROJETOS[k].icon+' '+PROJETOS[k].label+'</label>';}).join('');}
+function projChecksGlobal(sel){return Object.keys(PROJETOS).filter(function(k){return k!=='calendario';}).map(function(k){var c=(sel||[]).indexOf(k)>=0;return'<label style="display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 0"><input type="checkbox" class="cred-proj-chk" value="'+k+'" '+(c?'checked':'')+'> '+PROJETOS[k].icon+' '+PROJETOS[k].label+'</label>';}).join('');}
 function getCredFormData(){
   var projetos=Array.from(document.querySelectorAll('.cred-proj-chk:checked')).map(function(el){return el.value;});
   return{name:document.getElementById('cf-name').value.trim(),role:document.getElementById('cf-role').value.trim(),email:document.getElementById('cf-email').value.trim().toLowerCase(),pass:document.getElementById('cf-pass').value.trim(),color:document.getElementById('cf-color').value,is_admin:document.getElementById('cf-admin').checked,permissao:document.getElementById('cf-permissao').value,projetos:projetos};
