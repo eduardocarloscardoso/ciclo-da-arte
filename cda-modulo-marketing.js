@@ -819,24 +819,38 @@ async function montarModuloMktCalendario(containerId, opts) {
   if (!host) return;
   host.innerHTML = '<p class="tmu">Carregando calendário editorial...</p>';
 
-  var ST = { itens: [], canais: [] };
+  var filtroAnterior = host._mktCalState ? host._mktCalState.filtroCampanha : '';
+  var ST = { itens: [], canais: [], campanhas: [], eventos: [], filtroCampanha: filtroAnterior || '' };
   try {
     var res = await Promise.all([
       sb.get('cda_marketing_calendario', 'select=*&order=data_publicacao.asc'),
-      mktCarregarCanais()
+      mktCarregarCanais(),
+      sb.get('cda_cal_campanha', 'select=id,nome,inicio,fim,status&order=inicio.desc.nullslast,id.desc'),
+      sb.get('cda_cal_evento', 'select=id,evento,collab,inicio,fim,campanha_id&order=inicio.asc.nullslast,id.asc')
     ]);
-    ST.itens = res[0]; ST.canais = res[1];
+    ST.itens = res[0]; ST.canais = res[1]; ST.campanhas = res[2] || []; ST.eventos = res[3] || [];
   } catch (err) {
     host.innerHTML = '<p style="color:var(--rust,#c0392b)">Erro ao carregar calendário: ' + (err.message || err) + '</p>';
     return;
   }
   var canalPorId = {}; ST.canais.forEach(function (c) { canalPorId[c.id] = c; });
+  var campPorId = {}; ST.campanhas.forEach(function (c) { campPorId[c.id] = c; });
+  var evPorId = {}; ST.eventos.forEach(function (e) { evPorId[e.id] = e; });
 
-  var linhas = ST.itens.map(function (i) {
+  var f = ST.filtroCampanha;
+  var visiveis = ST.itens.filter(function (i) {
+    if (!f) return true;
+    if (f === 'sem') return !i.cal_campanha_id;
+    return String(i.cal_campanha_id) === String(f);
+  });
+  var linhas = visiveis.map(function (i) {
     var canal = canalPorId[i.canal_id];
+    var camp = campPorId[i.cal_campanha_id], ev = evPorId[i.cal_evento_id];
+    var vinculo = camp ? '🏷 ' + mktEsc(camp.nome) + (ev ? '<div class="tmu" style="font-size:11px">📅 ' + mktEsc(ev.evento || '') + '</div>' : '') : (ev ? '📅 ' + mktEsc(ev.evento || '') : '—');
     return '<tr>' +
       '<td>' + mktFmtData(i.data_publicacao) + '</td>' +
-      '<td>' + i.titulo + '</td>' +
+      '<td>' + mktEsc(i.titulo) + '</td>' +
+      '<td>' + vinculo + '</td>' +
       '<td>' + (canal ? canal.nome : '—') + '</td>' +
       '<td>' + (i.tipo_conteudo || '—') + '</td>' +
       '<td>' + (i.plataforma || '—') + '</td>' +
@@ -846,13 +860,22 @@ async function montarModuloMktCalendario(containerId, opts) {
       '</tr>';
   }).join('');
 
+  var opcoesFiltro = '<option value="">Todas as campanhas</option><option value="sem"' + (f === 'sem' ? ' selected' : '') + '>Sem campanha</option>' +
+    ST.campanhas.map(function (c) { return '<option value="' + c.id + '"' + (String(f) === String(c.id) ? ' selected' : '') + '>🏷 ' + mktEsc(c.nome) + '</option>'; }).join('');
+  var vazio = ST.itens.length ? 'Nenhum post nesta campanha.' : 'Nenhum post cadastrado.';
   host.innerHTML =
-    '<div class="row-bt"><div><div class="sec-t">📅 Calendário Editorial</div><div class="sec-d">Pauta e datas de postagem — 100% separado do módulo Calendário geral</div></div>' +
+    '<div class="row-bt"><div><div class="sec-t">🗓️ Calendário Editorial</div><div class="sec-d">Pauta e datas de postagem, ligadas às campanhas e eventos do Calendário Comercial</div></div>' +
     (editavel ? '<button class="btn" id="mkt-btn-novo-cal">+ Novo Post</button>' : '') + '</div>' +
-    '<div class="tbl-wrap"><table><thead><tr><th>Data</th><th>Título</th><th>Canal</th><th>Tipo</th><th>Plataforma</th><th>Status</th><th>Responsável</th>' +
-      (editavel ? '<th></th>' : '') + '</tr></thead><tbody>' + (linhas || '<tr><td colspan="8" class="tmu">Nenhum post cadastrado.</td></tr>') + '</tbody></table></div>';
+    '<div style="margin:10px 0;display:flex;gap:8px;align-items:center"><label class="tmu" style="font-size:12px">Campanha</label><select id="mkt-cal-filtro" style="min-width:240px">' + opcoesFiltro + '</select>' +
+      '<span class="tmu" style="font-size:12px">' + visiveis.length + ' de ' + ST.itens.length + ' posts</span></div>' +
+    '<div class="tbl-wrap"><table><thead><tr><th>Data</th><th>Título</th><th>Campanha / Evento</th><th>Canal</th><th>Tipo</th><th>Plataforma</th><th>Status</th><th>Responsável</th>' +
+      (editavel ? '<th></th>' : '') + '</tr></thead><tbody>' + (linhas || '<tr><td colspan="9" class="tmu">' + vazio + '</td></tr>') + '</tbody></table></div>';
 
   host._mktCalState = ST;
+  host.querySelector('#mkt-cal-filtro').addEventListener('change', function () {
+    ST.filtroCampanha = this.value;
+    montarModuloMktCalendario(containerId, { editavel: editavel });
+  });
   if (editavel) host.querySelector('#mkt-btn-novo-cal').addEventListener('click', function () { mktAbrirModalCalendario(containerId, null); });
 }
 
@@ -863,10 +886,19 @@ function mktAbrirModalCalendario(containerId, itemId) {
   var opcoesCanal = '<option value="">— sem canal —</option>' + ST.canais.map(function (ca) {
     return '<option value="' + ca.id + '"' + (i && i.canal_id === ca.id ? ' selected' : '') + '>' + ca.nome + '</option>';
   }).join('');
+  // Novo post com filtro de campanha ativo já nasce ligado a ela
+  var campIni = i ? (i.cal_campanha_id || '') : (ST.filtroCampanha && ST.filtroCampanha !== 'sem' ? ST.filtroCampanha : '');
+  var opcoesCamp = '<option value="">— sem campanha —</option>' + ST.campanhas.map(function (c) {
+    return '<option value="' + c.id + '"' + (String(campIni) === String(c.id) ? ' selected' : '') + '>🏷 ' + mktEsc(c.nome) + '</option>';
+  }).join('');
 
   openModal(
     '<div class="modal-box"><h3>' + (i ? 'Editar Post' : 'Novo Post') + '</h3>' +
     '<div style="margin-top:14px"><label>Título</label><input type="text" id="cf-titulo" value="' + (i ? i.titulo.replace(/"/g, '&quot;') : '') + '" style="width:100%"></div>' +
+    '<div style="margin-top:10px;display:flex;gap:8px">' +
+      '<div style="flex:1"><label>Campanha (Calendário Comercial)</label><select id="cf-cal-camp" style="width:100%" onchange="mktCalTrocarCampanha(\'' + containerId + '\')">' + opcoesCamp + '</select></div>' +
+      '<div style="flex:1"><label>Evento (opcional)</label><select id="cf-cal-ev" style="width:100%" onchange="mktCalTrocarEvento(\'' + containerId + '\')">' + mktCalOpcoesEvento(ST, campIni, i ? i.cal_evento_id : null) + '</select></div>' +
+    '</div>' +
     '<div style="margin-top:10px"><label>Canal</label><select id="cf-canal" style="width:100%">' + opcoesCanal + '</select></div>' +
     '<div style="margin-top:10px;display:flex;gap:8px">' +
       '<div style="flex:1"><label>Data publicação</label><input type="date" id="cf-data" value="' + (i && i.data_publicacao ? i.data_publicacao.substring(0, 10) : '') + '" style="width:100%"></div>' +
@@ -885,6 +917,28 @@ function mktAbrirModalCalendario(containerId, itemId) {
   );
 }
 
+function mktEsc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+// Eventos do Calendário Comercial: com campanha escolhida, só os dela; sem campanha, todos
+function mktCalOpcoesEvento(ST, campId, evSel) {
+  var lista = ST.eventos.filter(function (e) { return !campId || String(e.campanha_id) === String(campId); });
+  return '<option value="">— sem evento —</option>' + lista.map(function (e) {
+    var nome = (e.evento || 'Evento') + (e.collab ? ' · ' + e.collab : '') + (e.inicio ? ' (' + mktFmtData(e.inicio) + ')' : '');
+    return '<option value="' + e.id + '"' + (String(evSel) === String(e.id) ? ' selected' : '') + '>' + mktEsc(nome) + '</option>';
+  }).join('');
+}
+function mktCalTrocarCampanha(containerId) {
+  var ST = document.getElementById(containerId)._mktCalState;
+  var sel = document.getElementById('cf-cal-ev');
+  sel.innerHTML = mktCalOpcoesEvento(ST, document.getElementById('cf-cal-camp').value, sel.value);
+}
+function mktCalTrocarEvento(containerId) {
+  var ST = document.getElementById(containerId)._mktCalState;
+  var evId = document.getElementById('cf-cal-ev').value;
+  var ev = ST.eventos.find(function (e) { return String(e.id) === String(evId); });
+  var camp = document.getElementById('cf-cal-camp');
+  if (ev && ev.campanha_id && !camp.value) { camp.value = String(ev.campanha_id); mktCalTrocarCampanha(containerId); document.getElementById('cf-cal-ev').value = evId; }
+}
+
 async function mktSalvarCalendario(containerId, itemId) {
   var body = {
     titulo: document.getElementById('cf-titulo').value.trim(),
@@ -895,6 +949,8 @@ async function mktSalvarCalendario(containerId, itemId) {
     plataforma: document.getElementById('cf-plataforma').value.trim() || null,
     responsavel: document.getElementById('cf-responsavel').value.trim() || null,
     legenda: document.getElementById('cf-legenda').value.trim() || null,
+    cal_campanha_id: document.getElementById('cf-cal-camp').value ? Number(document.getElementById('cf-cal-camp').value) : null,
+    cal_evento_id: document.getElementById('cf-cal-ev').value ? Number(document.getElementById('cf-cal-ev').value) : null,
     atualizado_em: new Date().toISOString()
   };
   if (!body.titulo || !body.data_publicacao) { showToast('Título e data de publicação são obrigatórios.', 'error'); return; }
