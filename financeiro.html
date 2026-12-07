@@ -316,7 +316,7 @@ tr:hover td{background:#faf7f0;}
   <div class="sb-nav">
     <div class="sb-sec">Financeiro</div>
     <div class="sb-item on" onclick="go(&#39;prest&#39;)"><em>📋</em> Prestações de Contas</div>
-    <div class="sb-item" onclick="go(&#39;upload&#39;)"><em>⬆</em> Importar Planilha Bling</div>
+    <div class="sb-item" onclick="go(&#39;upload&#39;)"><em>⬆</em> Receitas no Período</div>
     <div class="sb-item" onclick="go(&#39;cardapios&#39;)"><em>📄</em> Cardápios</div>
   </div>
   <div class="sb-ft">v1.0 · Maio 2026<br>Ciclo da Arte © 2026<br>
@@ -374,12 +374,12 @@ tr:hover td{background:#faf7f0;}
     <!-- UPLOAD -->
     <div class="pg" id="pg-upload">
       <div class="row-bt">
-        <div><div class="sec-t">Importar Planilha Bling</div>
-        <div class="sec-d">Envie a planilha mensal de prestação de contas</div></div>
+        <div><div class="sec-t">1 – Receitas no Período</div>
+        <div class="sec-d">Integração Bling · planilha de vendas do mês → Prestação de Contas, Histórico de Compras e Orçamento Realizado</div></div>
         <button class="btn sm" onclick="openMo('mo-tut-bling')" title="Tutorial Informativo — planilha BLING e futura Integração API Bling">ℹ️ Tutorial Informativo</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;">
-        <div class="fgr"><label>Mês de Referência *</label><input type="month" id="up-mes" value="2026-03"></div>
+        <div class="fgr"><label>Mês de Referência *</label><input type="month" id="up-mes" value="" onchange="this.dataset.tocado='1';if(upParsed)upOrcPrevia()"></div>
         <div class="fgr"><label style="color:var(--muted)">Collab / Canal</label>
           <div style="font-size:12px;padding:8px 11px;border:2px solid var(--border);background:#f5f0e8;color:var(--muted)">
             Detectado automaticamente pela planilha
@@ -978,7 +978,7 @@ function calcP(p){
 // ════════════════════════════════════════════════
 // NAVIGATION
 // ════════════════════════════════════════════════
-const TITLES={dash:'Dashboard',prest:'Prestações de Contas',upload:'Importar Planilha Bling',clientes:'Clientes',compras:'Histórico de Compras',produtos:'Produtos',collabs:'Canais de Venda',cvpage:'Collabs / Vendedores',cfg:'Tipos e Coleções',cardapios:'Cardápios'};
+const TITLES={dash:'Dashboard',prest:'Prestações de Contas',upload:'Receitas no Período',clientes:'Clientes',compras:'Histórico de Compras',produtos:'Produtos',collabs:'Canais de Venda',cvpage:'Collabs / Vendedores',cfg:'Tipos e Coleções',cardapios:'Cardápios'};
 function go(p){
   document.querySelectorAll('.pg').forEach(x=>x.classList.remove('on'));
   document.querySelectorAll('.sb-item').forEach(x=>x.classList.remove('on'));
@@ -1822,7 +1822,12 @@ rows+='<tr><td><b>'+i.produto+'</b></td><td class="tmu">'+(i.var||'—')+'</td><
 let upData=null;
 let upParsed=null;
 
-function fillUpCol(){}
+// 07/12/2026: Mês de Referência abre no mês anterior ao atual (antes vinha fixo em março/2026).
+function fillUpCol(){
+  var m=document.getElementById('up-mes');if(!m||m.dataset.tocado||m.value)return;
+  var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);
+  m.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+}
 
 function syncCollabs(){
   upData=null;upParsed=null;
@@ -2069,6 +2074,7 @@ function resolveCanal(nomeCanal){
 
 function doFile(f){
   if(!f)return;
+  window._upFile=f;window._upOrc=null;
   const r=new FileReader();
   r.onload=e=>{
     try{
@@ -2127,7 +2133,8 @@ function doFile(f){
 
       document.getElementById('up-prev').style.display='block';
       document.getElementById('prev-title').textContent='Pré-visualização: '+f.name;
-      document.getElementById('prev-tbl').innerHTML=html;
+      document.getElementById('prev-tbl').innerHTML=html+'<div id="up-orc" style="margin-top:14px"></div>';
+      upOrcPrevia();
     }catch(err){
       toast('Erro ao processar arquivo: '+err.message);
       console.error(err);
@@ -2282,6 +2289,63 @@ async function sincronizarHistoricoComprasDaImportacao(resumo){
   }finally{if(SYNC_HIST_ATIVO)_syncFim();}
 }
 
+// ════════════════════════════════════════════════
+// INTEGRAÇÃO BLING › RECEITAS → ORÇAMENTO REALIZADO (07/12/2026)
+// A mesma planilha de vendas atualiza também a Receita do mês no Planejamento Anual ›
+// Orçamento › Realizado. Usa a leitura e a validação do Planejamento (hub, janela pai):
+// paLerPlanilha + RPC cda_pa_importar_mes (simular → gravar). Substitui o mês inteiro das Receitas.
+// ════════════════════════════════════════════════
+function _upOrcBRL(v){return 'R$ '+(Math.round((Number(v)||0)*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function _upOrcEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+async function upOrcPrevia(){
+  var box=document.getElementById('up-orc');if(!box)return;
+  window._upOrc=null;
+  var P=window.parent,f=window._upFile;
+  var cab='<div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">📊 Orçamento Realizado — Receitas do mês (Planejamento Anual)</div>';
+  function msg(t,cor){box.innerHTML='<div style="border:2px solid '+(cor||'var(--gold)')+';background:#fdf8ee;padding:12px 16px;font-size:12px">'+cab+t+'</div>';}
+  if(!P||P===window||typeof P.paLerPlanilha!=='function'||typeof P.paRpc!=='function'){msg('Abra esta tela pelo sistema (menu Financeiro › Integração Bling) para atualizar também o Orçamento Realizado. As prestações podem ser importadas normalmente.');return;}
+  if(!(typeof P.paPodeEditar==='function'&&P.paPodeEditar())){msg('🔒 Seu usuário não grava no Planejamento Anual — esta importação vai atualizar só as prestações. A Receita do Orçamento Realizado precisa ser atualizada por um administrador.');return;}
+  var mv=(document.getElementById('up-mes').value||'').split('-'),ano=+mv[0],mes=+mv[1];
+  if(!ano||!mes){msg('Escolha o Mês de Referência para conferir a Receita do Orçamento Realizado.');return;}
+  msg('Conferindo centros de custo…','#ccc');
+  try{
+    var blocos=await P.paLerPlanilha(f,'RECEITAS');
+    var b=blocos&&blocos[0];
+    if(!b||!b.linhas.length){msg('Formato da planilha não reconhecido para o Orçamento Realizado — o Realizado <b>não</b> será atualizado. As prestações podem ser importadas normalmente.','var(--rust)');return;}
+    var r=await P.paRpc('cda_pa_importar_mes',{p_ano:ano,p_mes:mes,p_tipo:'RECEITAS',p_linhas:b.linhas,p_layout_vendedor:b.vendedor,p_simular:true});
+    // Receita hoje gravada no mês
+    var gv=await P.paRealizadoGravadoMes(ano,mes,'RECEITAS'),totAtual=gv.total,nAtual=gv.n;
+    var ne=r.nao_encontrados||[],ot=r.de_outro_tipo||[],ok=!ne.length&&!ot.length;
+    // Conferência com as prestações (Venda − Desconto + Frete por canal)
+    var prest={};Object.entries(upParsed||{}).forEach(function(e){prest[e[0].trim().toLowerCase()]=e[1].reduce(function(s,i){return s+(i.tvenda||0)-(i.desc||0)+(i.frete||0);},0);});
+    var totPrest=0;Object.keys(prest).forEach(function(k){totPrest+=prest[k];});
+    var nm={},outros={};ne.forEach(function(n){nm[n]=1;});ot.forEach(function(n){outros[n]=1;});
+    var linhas=(r.previa||[]).map(function(p){var pv=prest[String(p.nome).trim().toLowerCase()]||0,dif=Math.round((p.valor-pv)*100)/100;
+      var st=nm[p.nome]?'<span class="badge b-rust">não encontrado</span>':outros[p.nome]?'<span class="badge b-rust">centro de despesa</span>':'<span class="badge b-sage">ok</span>';
+      return '<tr><td style="text-align:left">'+_upOrcEsc(p.nome)+'</td><td class="mn" style="text-align:right">'+_upOrcBRL(p.valor)+'</td><td class="mn" style="text-align:right">'+_upOrcBRL(pv)+'</td><td class="mn" style="text-align:right;color:'+(Math.abs(dif)>0.02?'var(--rust)':'#999')+'">'+(Math.abs(dif)>0.02?_upOrcBRL(dif):'—')+'</td><td>'+st+'</td></tr>';}).join('');
+    var difTot=Math.round((r.total_valor-totPrest)*100)/100;
+    var aviso='';
+    if(nAtual&&r.total_valor<totAtual-0.01)aviso='<div style="color:var(--rust);font-weight:700;margin:6px 0">⚠ A receita nova ('+_upOrcBRL(r.total_valor)+') é MENOR que a já gravada no mês ('+_upOrcBRL(totAtual)+'). Se esta planilha não for o mês completo, desmarque a atualização do Realizado.</div>';
+    window._upOrc={ano:ano,mes:mes,b:b,ok:ok,total:r.total_valor};
+    box.innerHTML='<div style="border:2px solid '+(ok?'var(--sage)':'var(--rust)')+';background:#fff;padding:12px 16px;font-size:12px">'+cab+
+      '<div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:6px"><span>Receita a gravar: <b>'+_upOrcBRL(r.total_valor)+'</b> ('+(r.previa||[]).length+' vendedores)</span><span>Hoje gravado no mês: <b>'+(nAtual?_upOrcBRL(totAtual)+' ('+nAtual+' centros)':'nada')+'</b></span><span>Prestações (Venda − Desc. + Frete): <b>'+_upOrcBRL(totPrest)+'</b></span>'+(ok?'<span>Diferença: <b style="color:'+(Math.abs(difTot)>0.02?'var(--rust)':'var(--sage)')+'">'+(Math.abs(difTot)>0.02?_upOrcBRL(difTot):'nenhuma')+'</b></span>':'')+'</div>'+
+      (ok&&Math.abs(difTot)>0.02?'<div style="color:#777;margin-bottom:6px">Diferenças vêm de pedidos em que o "Valor total" do BLING não fecha com Qtde × Preço − Desconto + Frete. O Realizado grava o Valor total do BLING.</div>':'')+
+      aviso+
+      (ok?'':'<div style="color:var(--rust);font-weight:700;margin:6px 0">⛔ '+(ne.length?ne.length+' vendedor(es) sem centro de custo: '+ne.map(_upOrcEsc).join(' · ')+'. ':'')+(ot.length?'Vendedor(es) ligados a centro de Despesas: '+ot.map(_upOrcEsc).join(' · ')+'. ':'')+'Cadastre o centro ou crie um apelido em Planejamento Anual › Tabela Contábil e selecione o arquivo de novo. As prestações podem ser importadas; o Realizado não será atualizado.</div>')+
+      '<details style="margin:6px 0"><summary style="cursor:pointer">Ver por vendedor</summary><table style="margin-top:6px;font-size:11.5px"><thead><tr><th style="text-align:left">Vendedor</th><th>Receita (Valor total BLING)</th><th>Prestação</th><th>Diferença</th><th>Centro</th></tr></thead><tbody>'+linhas+'</tbody></table></details>'+
+      '<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:700"><input type="checkbox" id="up-orc-ok" '+(ok?'checked':'disabled')+'> Atualizar também a Receita de '+String(mes).padStart(2,'0')+'/'+ano+' no Orçamento Realizado (substitui as receitas do mês)</label></div>';
+  }catch(e){console.error(e);msg('Não foi possível conferir o Orçamento Realizado ('+_upOrcEsc(e&&e.message||e)+'). As prestações podem ser importadas normalmente.','var(--rust)');}
+}
+function upOrcGravar(mesRef){
+  var o=window._upOrc,cb=document.getElementById('up-orc-ok'),P=window.parent;
+  if(!o||!o.ok||!cb||!cb.checked)return;
+  var mv=(mesRef||'').split('-');
+  if(+mv[0]!==o.ano||+mv[1]!==o.mes){toast('Orçamento Realizado não atualizado: o mês mudou depois da conferência. Importe de novo.');return;}
+  P.paRpc('cda_pa_importar_mes',{p_ano:o.ano,p_mes:o.mes,p_tipo:'RECEITAS',p_linhas:o.b.linhas,p_layout_vendedor:o.b.vendedor,p_simular:false})
+   .then(function(r){if(!r||!r.gravado)throw new Error('validação falhou');toast('✔ Orçamento Realizado: Receitas de '+String(o.mes).padStart(2,'0')+'/'+o.ano+' gravadas — '+r.gravados+' centros, '+_upOrcBRL(o.total),'ok');})
+   .catch(function(e){console.error(e);toast('⚠ Prestações importadas, mas o Orçamento Realizado NÃO foi atualizado: '+(e&&e.message||e));});
+  window._upOrc=null;
+}
 function doImport(){
   const mes=document.getElementById('up-mes').value;
   if(!mes){toast('Selecione o mês de referência');return;}
@@ -2450,6 +2514,7 @@ function doImport(){
   if(resumoParaCompras.length&&confirm('Deseja também salvar estes itens no Histórico de Compras?\n\nA gravação leva de 1 a 3 minutos: não feche nem recarregue a página até a barra de progresso terminar.')){
     sincronizarHistoricoComprasDaImportacao(resumoParaCompras);
   }
+  upOrcGravar(mes);
   upData=null;upParsed=null;
   const fi3=document.getElementById('fi');if(fi3)fi3.value='';
   document.getElementById('up-prev').style.display='none';
@@ -2830,6 +2895,8 @@ function _appInit(){
     if(_sb)_sb.style.display='none';
     var _main=document.querySelector('.main');
     if(_main)_main.style.marginLeft='0';
+    // 07/12/2026: dentro do hub o botão fixo "Voltar ao Menu" ficava por cima do título — o hub já tem menu próprio
+    var _vm=document.getElementById('voltar-menu-wrap');if(_vm)_vm.style.display='none';
   }
   go(_paginaInicial);
   if(!window._cPdfs)window._cPdfs={};

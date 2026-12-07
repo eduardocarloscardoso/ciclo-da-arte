@@ -580,7 +580,7 @@ async function montarImportacaoRealizadoFin(containerId,opts){
   paImport=null;window._paImpCtx='painel';
   var hoje=new Date(),mesDef=hoje.getMonth(),anoDef=hoje.getFullYear();if(mesDef===0){mesDef=12;anoDef--;}
   var nomeT=tipo==='RECEITAS'?'Receitas':'Despesas';
-  var html='<div class="ph"><h1>⬆ Importar '+nomeT+' Bling</h1><p>Financeiro · grava em Planejamento Anual › Orçamento › Realizado</p></div>';
+  var html='<div class="ph"><h1>'+(tipo==='RECEITAS'?'⬆ 1 – Receitas':'⬇ 2 – Despesas')+' no Período</h1><p>Financeiro · Integração Bling · grava em Planejamento Anual › Orçamento › Realizado</p></div>';
   if(!paPodeEditar()){el.innerHTML=html+'<div class="card">🔒 Esta importação grava no Orçamento Realizado do Planejamento Anual e exige permissão de escrita lá (administrador ou usuário com o Planejamento Anual liberado para gravação).</div>';return;}
   var mesOpts=PA_MESES.map(function(n,i){return '<option value="'+(i+1)+'" '+(i+1===mesDef?'selected':'')+'>'+n+'</option>';}).join('');
   var orig=tipo==='DESPESAS'?'<b>BLING › Relatório de Pagamentos</b> (1ª coluna = categoria/centro de custo, 2ª = valor pago no mês). A aba do BLING vem como "Worksheet" — aqui o tipo já é Despesas.'
@@ -592,6 +592,13 @@ async function montarImportacaoRealizadoFin(containerId,opts){
     '<button class="btn btn-primary btn-sm" style="align-self:flex-end" onclick="document.getElementById(\'pa-imp-fim\').innerHTML=\'\';paImportarPrevia()">🔍 Pré-visualizar</button></div></div>'+
     '<div id="pa-imp-res" aria-live="polite"></div><div id="pa-imp-fim" style="margin-top:10px" aria-live="polite"></div>';
   el.innerHTML=html;
+}
+// Total já gravado no Realizado de um mês para um tipo (usado pelo Financeiro › Integração Bling, que roda no iframe)
+async function paRealizadoGravadoMes(ano,mes,tipo){
+  var h=await paCarregarHierarquia(),ids={};h.centros.forEach(function(c){if(c.conta&&c.conta.tipo===tipo)ids[c.id]=1;});
+  var rows=await sb.get('cda_pa_realizado_mensal','ano=eq.'+ano+'&mes=eq.'+mes+'&select=centro_custo_id,valor_realizado');
+  var t=0,n=0;rows.forEach(function(x){if(ids[x.centro_custo_id]){t+=Number(x.valor_realizado)||0;n++;}});
+  return {total:Math.round(t*100)/100,n:n};
 }
 function paLerPlanilha(arquivo, tipoForcado){
   return new Promise(function(resolve,reject){
