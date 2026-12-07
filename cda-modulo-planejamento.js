@@ -565,7 +565,7 @@ function paAbrirImportacao(){
   paImport=null;
   var mesOpts=PA_MESES.map(function(n,i){return '<option value="'+(i+1)+'" '+(i+1===paEstado.mes?'selected':'')+'>'+n+'</option>';}).join('');
   openModal('<div class="modal-box pa-modal-wide"><div class="modal-title">⬆ Importar Realizado do Mês (Excel)</div>'+
-    '<p class="pa-info" style="margin:6px 0 14px">Cada aba <b>substitui o mês inteiro</b> da sua conta (Receitas ou Despesas) e é importada separadamente. Abas com "Receita" ou "Despesa" no nome são reconhecidas automaticamente. Formatos aceitos: <b>Centro de Custo | Valor</b> ou <b>Vendedor … Total Venda</b>. Se algum centro não for encontrado, <b>nada é gravado</b>.</p>'+
+    '<p class="pa-info" style="margin:6px 0 14px">Cada aba <b>substitui o mês inteiro</b> da sua conta (Receitas ou Despesas) e é importada separadamente. Abas com "Receita" ou "Despesa" no nome são reconhecidas automaticamente. Formatos aceitos: <b>Centro de Custo | Valor</b>, <b>Vendedor … Total Venda</b> ou a <b>exportação detalhada de vendas do BLING</b> (uma linha por item — soma o "Valor total" por "Nome"/vendedor, só pedidos "Atendido"; reconhecida como Receitas). Se algum centro não for encontrado, <b>nada é gravado</b>.</p>'+
     '<div class="pa-filtros"><label>Ano<input type="number" id="pa-imp-ano" value="'+paEstado.ano+'" style="width:100px"></label><label>Mês<select id="pa-imp-mes">'+mesOpts+'</select></label>'+
     '<label>Tipo (se a aba não indicar)<select id="pa-imp-tipo"><option value="">Pela aba</option><option value="RECEITAS">Receitas</option><option value="DESPESAS">Despesas</option></select></label>'+
     '<label>Arquivo<input type="file" id="pa-imp-arq" accept=".xls,.xlsx"></label></div>'+
@@ -581,12 +581,28 @@ function paLerPlanilha(arquivo, tipoForcado){
         var blocos={};
         wb.SheetNames.forEach(function(nome){
           var up=nome.trim().toUpperCase(),tipo=null;
-          if(up.indexOf('RECEITA')>=0)tipo='RECEITAS';else if(up.indexOf('DESPESA')>=0)tipo='DESPESAS';
-          else if(tipoForcado&&wb.SheetNames.length===1)tipo=tipoForcado;
-          if(!tipo)return;
-          if(tipoForcado&&tipo!==tipoForcado)return;
           var raw=XLSX.utils.sheet_to_json(wb.Sheets[nome],{header:1,defval:''});
           var cab=(raw[0]||[]).map(function(c){return paNorm(c);});
+          // 07/12/2026: exportação DETALHADA de vendas do BLING (uma linha por item: Data, Número do pedido, Nome, Situação, … Valor total).
+          // "Nome" = vendedor (canal/centro de receita); soma "Valor total" por vendedor; só pedidos com Situação = Atendido.
+          var bNome=cab.indexOf('nome'),bVal=cab.indexOf('valor total'),bPed=cab.indexOf('numero do pedido'),bSit=cab.indexOf('situacao');
+          var blingDet=bNome>=0&&bVal>=0&&bPed>=0;
+          if(up.indexOf('RECEITA')>=0)tipo='RECEITAS';else if(up.indexOf('DESPESA')>=0)tipo='DESPESAS';
+          else if(tipoForcado&&wb.SheetNames.length===1)tipo=tipoForcado;
+          else if(blingDet)tipo='RECEITAS';
+          if(!tipo)return;
+          if(tipoForcado&&tipo!==tipoForcado)return;
+          if(blingDet){
+            var soma={},ordem=[],descart=0,itens=0;
+            for(var j=1;j<raw.length;j++){var rw=raw[j]||[];var nm=String(rw[bNome]==null?'':rw[bNome]).trim();if(!nm)continue;
+              if(bSit>=0&&paNorm(rw[bSit])!=='atendido'){descart++;continue;}
+              itens++;if(!(nm in soma)){soma[nm]=0;ordem.push(nm);}soma[nm]+=paParseValor(rw[bVal]);}
+            var lb=ordem.map(function(nm){return {nome:nm,valor:Math.round(soma[nm]*100)/100};});
+            if(!blocos[tipo])blocos[tipo]={tipo:tipo,abas:[],linhas:[],vendedor:true};
+            blocos[tipo].abas.push(nome);blocos[tipo].linhas=blocos[tipo].linhas.concat(lb);blocos[tipo].vendedor=true;
+            blocos[tipo].blingDet={itens:itens,descartados:descart};
+            return;
+          }
           var iv=cab.indexOf('vendedor'),it=cab.indexOf('total venda');if(it<0)it=cab.indexOf('total vendas');
           var vend=iv>=0&&it>=0,ic=vend?iv:0,ival=vend?it:1;
           var linhas=[];
@@ -619,7 +635,7 @@ async function paImportarPrevia(){
       var motivo=[];if(ne.length)motivo.push(ne.length+' centro(s) não encontrado(s)');if(ot.length)motivo.push(ot.length+' centro(s) de '+(b.tipo==='RECEITAS'?'Despesas':'Receitas')+' nesta aba');
       resumo.push(b.ok?'<div class="pa-pos">✓ <b>'+nomeT+'</b> pronta para importar — '+paBRL(r.total_valor)+'</div>':'<div class="pa-neg">⛔ <b>'+nomeT+'</b> bloqueada: '+motivo.join(' e ')+'. Veja abaixo.</div>');
       var outros={};ot.forEach(function(n){outros[n]=1;});
-      corpo+='<div class="card" style="margin-top:10px;'+(b.ok?'':'border-color:rgba(232,51,74,.45)')+'"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div class="card-title" style="margin:0">'+(b.tipo==='RECEITAS'?'🟢 Receitas':'🔴 Despesas')+' — aba(s): '+paEsc(b.abas.join(', '))+(b.vendedor?' · layout Vendedor':'')+'</div>'+
+      corpo+='<div class="card" style="margin-top:10px;'+(b.ok?'':'border-color:rgba(232,51,74,.45)')+'"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div class="card-title" style="margin:0">'+(b.tipo==='RECEITAS'?'🟢 Receitas':'🔴 Despesas')+' — aba(s): '+paEsc(b.abas.join(', '))+(b.blingDet?' · exportação detalhada BLING ('+b.blingDet.itens+' itens somados por vendedor'+(b.blingDet.descartados?' · '+b.blingDet.descartados+' fora de "Atendido" ignorados':'')+')':b.vendedor?' · layout Vendedor':'')+'</div>'+
         '<button class="btn btn-primary btn-sm" style="margin-left:auto" id="pa-imp-btn-'+i+'" '+(b.ok?'':'disabled title="Corrija os itens em vermelho e pré-visualize de novo"')+' onclick="paImportarConfirmar('+i+')">⬆ Importar '+nomeT+' ('+PA_MESES[mes-1]+')</button></div>'+
         '<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;margin:8px 0 6px"><span>Linhas: <b>'+r.linhas+'</b></span><span>Subtotais ignorados: <b>'+r.subtotais_ignorados+'</b></span><span>Total a gravar: <b>'+paBRL(r.total_valor)+'</b></span></div>'+
         (ne.length?'<div class="pa-neg" style="font-size:12.5px;margin:6px 0">❌ Centros não encontrados ('+ne.length+'): '+ne.map(paEsc).join(' · ')+'<br><span class="pa-mut">Cadastre-os na Tabela Contábil ou crie um apelido, e pré-visualize de novo.</span></div>':'')+
@@ -2750,7 +2766,7 @@ var PA_TUT_COMUM=[
 ];
 var PA_TUT={
  realizado:{t:'Orçamento › Realizado',d:'Valores realizados mês a mês, por centro de custo. Os dados vêm do sistema ERP BLING, exportados em planilha Excel e importados aqui. Em breve a planilha será substituída por integração direta (API) com o BLING.',c:[
-  ['Origem dos dados — Receitas','BLING › Relatório de Vendas. Na planilha, a coluna "Vendedor" é o canal de venda (centro de receita) e "Total Venda" é o valor.'],
+  ['Origem dos dados — Receitas','BLING › Relatório de Vendas. Na planilha, a coluna "Vendedor" é o canal de venda (centro de receita) e "Total Venda" é o valor. Também aceita a exportação detalhada de vendas do BLING (uma linha por item, colunas "Nome" e "Valor total"): o sistema soma o Valor total por Nome (vendedor) e considera só pedidos com Situação = Atendido.'],
   ['Origem dos dados — Despesas','BLING › Relatório de Pagamentos. 1ª coluna = centro de custo (categoria do BLING), 2ª coluna = valor pago no mês.'],
   ['⬆ Importar Excel','Escolha ano e mês e o arquivo. Cada aba precisa ter "Receita" ou "Despesa" no nome (ou escolha o tipo). Cada aba substitui o mês inteiro daquela conta. Antes de gravar aparece a prévia: centros reconhecidos, apelidos e nomes não encontrados.'],
   ['Apelidos de importação','Quando o nome no BLING é diferente do cadastro, o apelido (Tabela Contábil › Apelidos de importação) indica o centro certo. Ex.: "Impostos Parcelamento sobre Vendas" → Impostos - Parcelamento; "Brindes" → Brindes / Permutas.'],
