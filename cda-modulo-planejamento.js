@@ -562,7 +562,7 @@ async function paSalvarRealizado(inp, ccId, ano, mes){
 var paImport=null;
 function paAbrirImportacao(){
   if(!paPodeEditar())return;
-  paImport=null;
+  paImport=null;window._paImpCtx='modal';
   var mesOpts=PA_MESES.map(function(n,i){return '<option value="'+(i+1)+'" '+(i+1===paEstado.mes?'selected':'')+'>'+n+'</option>';}).join('');
   openModal('<div class="modal-box pa-modal-wide"><div class="modal-title">⬆ Importar Realizado do Mês (Excel)</div>'+
     '<p class="pa-info" style="margin:6px 0 14px">Cada aba <b>substitui o mês inteiro</b> da sua conta (Receitas ou Despesas) e é importada separadamente. Abas com "Receita" ou "Despesa" no nome são reconhecidas automaticamente. Formatos aceitos: <b>Centro de Custo | Valor</b>, <b>Vendedor … Total Venda</b> ou a <b>exportação detalhada de vendas do BLING</b> (uma linha por item — soma o "Valor total" por "Nome"/vendedor, só pedidos "Atendido"; reconhecida como Receitas). Se algum centro não for encontrado, <b>nada é gravado</b>.</p>'+
@@ -571,6 +571,27 @@ function paAbrirImportacao(){
     '<label>Arquivo<input type="file" id="pa-imp-arq" accept=".xls,.xlsx"></label></div>'+
     '<div id="pa-imp-res" aria-live="polite"></div>'+
     '<div class="modal-actions" style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn btn-ghost" onclick="closeModal();if(paImport&&paImport.blocos.some(function(x){return x.importado;}))navigatePlanejamento(\'realizado\')">Fechar</button><button class="btn btn-primary" onclick="paImportarPrevia()">🔍 Pré-visualizar</button></div></div>');
+}
+// ─── Importação no FINANCEIRO (07/12/2026) ──────────────────────────
+// Centralização das importações do BLING no Financeiro: mesma leitura (paLerPlanilha) e mesma
+// validação/gravação no banco (cda_pa_importar_mes) do Orçamento Realizado. opts.tipo = 'DESPESAS' | 'RECEITAS'.
+async function montarImportacaoRealizadoFin(containerId,opts){
+  opts=opts||{};var tipo=opts.tipo==='RECEITAS'?'RECEITAS':'DESPESAS',el=document.getElementById(containerId);if(!el)return;
+  paImport=null;window._paImpCtx='painel';
+  var hoje=new Date(),mesDef=hoje.getMonth(),anoDef=hoje.getFullYear();if(mesDef===0){mesDef=12;anoDef--;}
+  var nomeT=tipo==='RECEITAS'?'Receitas':'Despesas';
+  var html='<div class="ph"><h1>⬆ Importar '+nomeT+' Bling</h1><p>Financeiro · grava em Planejamento Anual › Orçamento › Realizado</p></div>';
+  if(!paPodeEditar()){el.innerHTML=html+'<div class="card">🔒 Esta importação grava no Orçamento Realizado do Planejamento Anual e exige permissão de escrita lá (administrador ou usuário com o Planejamento Anual liberado para gravação).</div>';return;}
+  var mesOpts=PA_MESES.map(function(n,i){return '<option value="'+(i+1)+'" '+(i+1===mesDef?'selected':'')+'>'+n+'</option>';}).join('');
+  var orig=tipo==='DESPESAS'?'<b>BLING › Relatório de Pagamentos</b> (1ª coluna = categoria/centro de custo, 2ª = valor pago no mês). A aba do BLING vem como "Worksheet" — aqui o tipo já é Despesas.'
+    :'<b>BLING › exportação de vendas</b> (detalhada por item, ou total por Vendedor).';
+  html+='<div class="card" style="margin-bottom:14px"><p class="pa-info" style="margin:0 0 12px">Arquivo: '+orig+' A importação <b>substitui todas as '+nomeT.toLowerCase()+' do mês escolhido</b>. Se algum centro não for encontrado, <b>nada é gravado</b> — cadastre o centro ou crie um apelido em Planejamento Anual › Tabela Contábil e pré-visualize de novo.</p>'+
+    '<div class="pa-filtros"><label>Ano<input type="number" id="pa-imp-ano" value="'+anoDef+'" style="width:100px"></label><label>Mês<select id="pa-imp-mes">'+mesOpts+'</select></label>'+
+    '<input type="hidden" id="pa-imp-tipo" value="'+tipo+'">'+
+    '<label>Arquivo<input type="file" id="pa-imp-arq" accept=".xls,.xlsx" onchange="paImport=null;document.getElementById(\'pa-imp-res\').innerHTML=\'\';document.getElementById(\'pa-imp-fim\').innerHTML=\'\'"></label>'+
+    '<button class="btn btn-primary btn-sm" style="align-self:flex-end" onclick="document.getElementById(\'pa-imp-fim\').innerHTML=\'\';paImportarPrevia()">🔍 Pré-visualizar</button></div></div>'+
+    '<div id="pa-imp-res" aria-live="polite"></div><div id="pa-imp-fim" style="margin-top:10px" aria-live="polite"></div>';
+  el.innerHTML=html;
 }
 function paLerPlanilha(arquivo, tipoForcado){
   return new Promise(function(resolve,reject){
@@ -661,7 +682,10 @@ async function paImportarConfirmar(i){
     showToast(nomeT+' de '+PA_MESES[paImport.mes-1]+'/'+paImport.ano+': '+r.gravados+' centros gravados ('+r.removidos+' lançamentos anteriores substituídos)','success');
     paEstado.ano=paImport.ano;paEstado.mes=paImport.mes;
     var pend=paImport.blocos.filter(function(x){return x.ok&&!x.importado;}).length;
-    if(!pend){setTimeout(function(){closeModal();navigatePlanejamento('realizado');},900);}
+    if(!pend){
+      if(window._paImpCtx==='painel'){var fim=document.getElementById('pa-imp-fim');if(fim)fim.innerHTML='<div class="card" style="border-color:rgba(62,201,122,.45)"><div class="pa-pos" style="font-size:13px">✓ '+nomeT+' de '+PA_MESES[paImport.mes-1]+'/'+paImport.ano+' gravada no Orçamento Realizado — '+r.gravados+' centros ('+r.removidos+' lançamentos anteriores substituídos).</div><button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="navigatePlanejamento(\'realizado\')">Ver no Planejamento Anual › Realizado →</button></div>';}
+      else setTimeout(function(){closeModal();navigatePlanejamento('realizado');},900);
+    }
   }catch(e){btn.disabled=false;btn.textContent='⬆ Importar '+nomeT;paErro(e,'Falha na importação de '+nomeT);}
 }
 

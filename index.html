@@ -32,7 +32,7 @@
 <script src="cda-modulo-tutorial-estoque.js"></script>
 <script src="cda-modulo-marketing.js?v=20261130-cal-vinculo"></script>
 <script src="cda-modulo-orcamento-vendas.js?v=20261021-private-label-projeto-telas-v11"></script>
-<script src="cda-modulo-planejamento.js?v=20261207-import-bling-detalhado"></script>
+<script src="cda-modulo-planejamento.js?v=20261207-fin-import-despesas"></script>
 <script src="cda-modulo-simulacoes.js?v=20261130-cal-v1"></script>
 <script src="cda-modulo-canais.js?v=20261104-canal-centro-v1"></script>
 <script src="cda-modulo-calendario.js?v=20261130-mkt-v3"></script>
@@ -703,6 +703,7 @@ function renderSidebarNav(){
       if(podeVerSubmodulo('financeiro','cfgfin'))nav.innerHTML+='<div class="nav-item '+(window._crmPage==='cfgfin'?'active':'')+'" id="nav-crm-cfgfin" onclick="navigateCRM(\'cfgfin\')" style="padding-left:32px;font-size:11.5px"><span class="nav-icon">⚙</span>Tipos e Coleções</div>';
       if(podeVerSubmodulo('financeiro','prest'))nav.innerHTML+='<div class="nav-item '+(window._crmPage==='prest'?'active':'')+'" id="nav-crm-prest" onclick="navigateCRM(\'prest\')" style="padding-left:32px;font-size:11.5px"><span class="nav-icon">📄</span>Prestação de Contas</div>';
       if(podeVerSubmodulo('financeiro','upload'))nav.innerHTML+='<div class="nav-item '+(window._crmPage==='upload'?'active':'')+'" id="nav-crm-upload" onclick="navigateCRM(\'upload\')" style="padding-left:32px;font-size:11.5px"><span class="nav-icon">⬆</span>Importar Planilha Bling</div>';
+      if(podeVerSubmodulo('financeiro','upload'))nav.innerHTML+='<div class="nav-item '+(window._crmPage==='importdesp'?'active':'')+'" id="nav-crm-importdesp" onclick="navigateCRM(\'importdesp\')" style="padding-left:32px;font-size:11.5px"><span class="nav-icon">⬆</span>Importar Despesas Bling</div>';
       if(podeVerSubmodulo('financeiro','cardapios'))nav.innerHTML+='<div class="nav-item '+(window._crmPage==='cardapios'?'active':'')+'" id="nav-crm-cardapios" onclick="navigateCRM(\'cardapios\')" style="padding-left:32px;font-size:11.5px"><span class="nav-icon">📋</span>Cardápios</div>';
       if(podeVerSubmodulo('financeiro','tutorialfin'))nav.innerHTML+='<div class="nav-item '+(window._crmPage==='tutorialfin'?'active':'')+'" id="nav-crm-tutorialfin" onclick="navigateCRM(\'tutorialfin\')" style="padding-left:32px;font-size:11.5px"><span class="nav-icon">📘</span>Tutorial</div>';
     }
@@ -832,20 +833,20 @@ async function navigateMkt(pageId){
   }
 }
 async function navigateCRM(pageId){
-  if(pageId==='canaiscampanha'?!(podeVerSubmodulo('comercial','mensagens')||podeVerSubmodulo('comercial','whatsapp')):!podeVerSubmodulo(currentProject,(pageId==='homologacao'||pageId==='transmissaooficial')?'mensagens':pageId)){
+  if(pageId==='canaiscampanha'?!(podeVerSubmodulo('comercial','mensagens')||podeVerSubmodulo('comercial','whatsapp')):!podeVerSubmodulo(currentProject,(pageId==='homologacao'||pageId==='transmissaooficial')?'mensagens':(pageId==='importdesp'?'upload':pageId))){
     showToast('Você não tem permissão para acessar este submódulo.','error');
     return;
   }
   window._crmPage=pageId;
   renderSidebarNav();
-  var EXTRA_TITLES={pipelineb2c:'Pipeline B2C',painelgerencial:'Painel Gerencial',campanhas:'Campanhas',mensagens:'Biblioteca de Conteúdos',homologacao:'Lista de Homologação',transmissaooficial:'Transmissão Oficial · Planejamento',canaiscampanha:'Canais de Campanha',tarefas:'Tarefas & Follow-up',whatsapp:'Conversas WhatsApp',tutorial:'Tutorial',tutorialfin:'Tutorial',canais:'Canais de Venda',cvpage:'Collabs / Vendedores',cfgfin:'Tipos e Coleções',prest:'Prestação de Contas',upload:'Importar Planilha Bling',cardapios:'Cardápios',planejcompras:'Planejamento de Compras'};
+  var EXTRA_TITLES={importdesp:'Importar Despesas Bling',pipelineb2c:'Pipeline B2C',painelgerencial:'Painel Gerencial',campanhas:'Campanhas',mensagens:'Biblioteca de Conteúdos',homologacao:'Lista de Homologação',transmissaooficial:'Transmissão Oficial · Planejamento',canaiscampanha:'Canais de Campanha',tarefas:'Tarefas & Follow-up',whatsapp:'Conversas WhatsApp',tutorial:'Tutorial',tutorialfin:'Tutorial',canais:'Canais de Venda',cvpage:'Collabs / Vendedores',cfgfin:'Tipos e Coleções',prest:'Prestação de Contas',upload:'Importar Planilha Bling',cardapios:'Cardápios',planejcompras:'Planejamento de Compras'};
   document.getElementById('page-title').textContent=CRM_PAGES[pageId]?CRM_PAGES[pageId].label:(ESTOQUE_PAGES[pageId]?ESTOQUE_PAGES[pageId].label:(EXTRA_TITLES[pageId]||pageId));
   var el=document.getElementById('main-content');
   var iframeWrap=document.getElementById('financeiro-iframe-wrap');
   if(pageId!=='prest'&&pageId!=='upload'&&pageId!=='cardapios'&&iframeWrap) iframeWrap.style.display='none';
   var roBanner=isReadOnly()?'<div class="readonly-banner">👁 Modo somente leitura — seu usuário não tem permissão para alterar dados neste sistema.</div>':'';
   var podeEditarCompras=(currentProject==='financeiro')?!isReadOnly():podeEscreverSubmodulo('comercial','compras');
-  var podeEditar=(currentProject==='comercial')?(pageId==='canaiscampanha'?(podeEscreverSubmodulo('comercial','mensagens')||podeEscreverSubmodulo('comercial','whatsapp')):podeEscreverSubmodulo('comercial',(pageId==='homologacao'||pageId==='transmissaooficial')?'mensagens':pageId)):!isReadOnly();
+  var podeEditar=(currentProject==='comercial')?(pageId==='canaiscampanha'?(podeEscreverSubmodulo('comercial','mensagens')||podeEscreverSubmodulo('comercial','whatsapp')):podeEscreverSubmodulo('comercial',(pageId==='homologacao'||pageId==='transmissaooficial')?'mensagens':(pageId==='importdesp'?'upload':pageId))):!isReadOnly();
   var cadeadoBanner=(currentProject==='comercial'&&!podeEditar)?'<div class="readonly-banner">🔒 Somente leitura neste submódulo — seu usuário não tem permissão de gravação aqui.</div>':'';
   if(pageId==='clientes'){
     el.innerHTML=roBanner+cadeadoBanner+'<div class="crm-embed"><div id="container-clientes"></div></div>';
@@ -914,6 +915,9 @@ async function navigateCRM(pageId){
   }else if(pageId==='tutorial'){
     el.innerHTML=roBanner+'<div class="crm-embed"><div id="container-tutorial"></div></div>';
     montarModuloTutorial('container-tutorial',{modulo:'comercial'});
+  }else if(pageId==='importdesp'){
+    el.innerHTML=roBanner+'<div id="container-importdesp"></div>';
+    await montarImportacaoRealizadoFin('container-importdesp',{tipo:'DESPESAS'});
   }else if(pageId==='tutorialfin'){
     el.innerHTML=roBanner+'<div class="crm-embed"><div id="container-tutorialfin"></div></div>';
     montarModuloTutorial('container-tutorialfin',{modulo:'financeiro'});
