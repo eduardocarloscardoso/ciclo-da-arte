@@ -704,6 +704,7 @@ Módulo independente migrado do Manus ("Sistema Orçamentário Anual", commit
   (ambas → Orçamento Realizado), 3) Receitas no Período / Histórico de Compras
   (→ Prestação de Contas + Histórico de Compras) — com API como principal e Excel
   como contingência. Registrado no ℹ️ Tutorial Informativo do submódulo
+  (07/12/2026: receitas e despesas centralizadas em Financeiro › Integração Bling — ver seção 17)
   (`#mo-tut-bling` em financeiro.html), com o levantamento das importações por Excel
   do ecossistema e os dados do aplicativo da API v3 (callback, escopos, segredos
   `BLING_CLIENT_ID`/`BLING_CLIENT_SECRET`, limites). Passo a passo de cadastro no
@@ -1499,3 +1500,35 @@ Secrets: `WHATSAPP_TOKEN` (usuário do sistema existente, token do app WhatsApp,
 Publicar as funções sem `-preview` e trocar a URL do webhook; chip novo de Campanhas (registro + PIN pelo sistema);
 publicar o app (política de privacidade/exclusão de dados); forma de pagamento na WABA (BRL); verificação da empresa
 (refazer com país Brasil); perfil comercial; opt-in LGPD; Etapa 3 (templates + campanhas).
+
+## 17. Financeiro › Integração Bling — importações centralizadas — dez/2026
+
+Decisão de Cardoso (07/12/2026): todas as importações do BLING (receitas e despesas) ficam no
+**Financeiro**; a importação do Planejamento Anual › Orçamento › Realizado foi retirada. Ainda por
+Excel — quando a API entrar, muda só a origem dos dados, as telas continuam.
+
+- **Menu**: Financeiro › seção **Integração Bling** › `1 – Receitas no Período` (página `upload`,
+  `financeiro.html` no iframe — a antiga "Importar Planilha Bling") e `2 – Despesas no Período`
+  (página `importdesp`, renderizada no hub por `montarImportacaoRealizadoFin` em
+  `cda-modulo-planejamento.js`). Visibilidade: a mesma permissão do submódulo `upload`.
+- **Receitas**: a planilha de vendas gera Prestações + Histórico de Compras (fluxo de sempre) e, ao
+  pré-visualizar, o quadro "Orçamento Realizado — Receitas do mês" (`upOrcPrevia`/`upOrcGravar` em
+  `financeiro.html`) confere a Receita usando, pela janela do hub, `paLerPlanilha` + RPC
+  `cda_pa_importar_mes` em simulação: centros não encontrados, total a gravar × já gravado
+  (`paRealizadoGravadoMes`), conferência por vendedor com as prestações (Venda − Desc. + Frete). A
+  caixa "Atualizar também a Receita…" só vem marcada sem pendências; grava no Confirmar Importação.
+  Aviso quando a receita nova é menor que a gravada (planilha incompleta).
+- **Despesas**: Relatório de Pagamentos do BLING → mesma leitura/validação/gravação de antes.
+- **Exportação detalhada de vendas do BLING** (uma linha por item; colunas Nome, Valor total,
+  Situação…): `paLerPlanilha` soma o Valor total por Nome (vendedor) só com Situação = Atendido.
+  O Realizado grava o Valor total do BLING; pedidos em que ele não fecha com Qtde × Preço − Desc. +
+  Frete aparecem como diferença na conferência (nov/2026: R$ 630,35).
+- **Planejamento Anual › Realizado**: botões "⬆ Receitas / ⬇ Despesas (Integração Bling)" levam ao
+  Financeiro (`paIrIntegracaoBling`); edição manual e 🗑 Limpar Período continuam. A função
+  `paAbrirImportacao` (modal antigo) ficou no código sem botão.
+- **Permissão**: gravar no Realizado exige `cda_pa_pode_escrever()` (admin ou Planejamento Anual com
+  escrita); sem ela o Financeiro importa só as prestações e avisa.
+- **Validação (07/12/2026)**: novembro/2026 pelo caminho novo = gravado pelo antigo — Receitas
+  R$ 115.912,78 (17 centros), Despesas R$ 143.065,26 (45 centros).
+- Outros ajustes: Mês de Referência abre no mês anterior (antes fixo em março/2026); botão fixo
+  "Voltar ao Menu" escondido com o Financeiro dentro do hub.

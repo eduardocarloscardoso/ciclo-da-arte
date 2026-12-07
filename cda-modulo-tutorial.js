@@ -303,8 +303,9 @@ var CDA_TUTORIAL_CONTEUDO = [
       '</table>'
   },
   {
-    id: 'upload', titulo: 'Importar Planilha', modulos: ['financeiro'],
-    html: '<p>Ponto de entrada dos dados de venda vindos do Bling/Loja Integrada — entende os formatos de exportação de cada plataforma (Bling, Ciclo, Luedji, Rico) automaticamente.</p>' +
+    id: 'upload', titulo: 'Integração Bling', modulos: ['financeiro'],
+    html: '<p>Ponto de entrada dos dados do Bling/Loja Integrada (menu Financeiro › Integração Bling) — entende os formatos de exportação de cada plataforma (Bling, Ciclo, Luedji, Rico) automaticamente.</p>' +
+      '<p><b>1 – Receitas no Período</b>: a planilha de vendas do mês gera as Prestações de Contas, o Histórico de Compras e, com a caixa "Atualizar também a Receita…", a Receita do mês no Planejamento Anual › Orçamento › Realizado (conferida por vendedor contra as prestações). <b>2 – Despesas no Período</b>: o Relatório de Pagamentos do Bling atualiza as Despesas do Realizado. Cada atualização substitui o mês inteiro daquela conta; gravar no Realizado exige permissão de escrita no Planejamento Anual.</p>' +
       '<h4>Convenção de colunas — Vendedor x Canal de Venda</h4>' +
       '<p>Na planilha importada, a coluna <b>"Vendedor"</b> é interpretada como o <b>Canal de Venda</b> real da compra; a coluna <b>"Canal de Venda"</b> da planilha vira <code>origem_dados</code> (metadado de onde veio o dado, não o canal de fato). Quando "Vendedor" vem em branco, o sistema usa o canal padrão "Vendas sem vendedor" — pra não perder o registro.</p>' +
       '<p class="cda-tut-nota">Essa inversão de nomes existe porque a planilha de origem usa a terminologia da Loja Integrada/Bling, diferente da terminologia interna do sistema — vale lembrar na hora de auditar uma importação que "sumiu" um vendedor.</p>'

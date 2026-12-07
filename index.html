@@ -24,7 +24,7 @@
 <script src="cda-transmissao-envio.js?v=20261123-canais-msg"></script>
 <script src="cda-transmissao-ux-simples.js?v=20261111-executor-oficial"></script>
 <script src="cda-modulo-transmissao-oficial.js?v=20261123-canais-msg2"></script>
-<script src="cda-modulo-tutorial.js?v=20261106-msg"></script>
+<script src="cda-modulo-tutorial.js?v=20261207-integracao-bling"></script>
 <script src="cda-modulo-painel-gerencial.js"></script>
 <script src="cda-modulo-planejamento-compras.js"></script>
 <script src="cda-modulo-vendas-tipo-peca.js"></script>
@@ -32,7 +32,7 @@
 <script src="cda-modulo-tutorial-estoque.js"></script>
 <script src="cda-modulo-marketing.js?v=20261130-cal-vinculo"></script>
 <script src="cda-modulo-orcamento-vendas.js?v=20261021-private-label-projeto-telas-v11"></script>
-<script src="cda-modulo-planejamento.js?v=20261207-fin-integracao-bling"></script>
+<script src="cda-modulo-planejamento.js?v=20261207-realizado-sem-import"></script>
 <script src="cda-modulo-simulacoes.js?v=20261130-cal-v1"></script>
 <script src="cda-modulo-canais.js?v=20261104-canal-centro-v1"></script>
 <script src="cda-modulo-calendario.js?v=20261130-mkt-v3"></script>
@@ -839,7 +839,7 @@ async function navigateCRM(pageId){
   }
   window._crmPage=pageId;
   renderSidebarNav();
-  var EXTRA_TITLES={upload:'Integração Bling · Receitas no Período',importdesp:'Integração Bling · Despesas no Período',pipelineb2c:'Pipeline B2C',painelgerencial:'Painel Gerencial',campanhas:'Campanhas',mensagens:'Biblioteca de Conteúdos',homologacao:'Lista de Homologação',transmissaooficial:'Transmissão Oficial · Planejamento',canaiscampanha:'Canais de Campanha',tarefas:'Tarefas & Follow-up',whatsapp:'Conversas WhatsApp',tutorial:'Tutorial',tutorialfin:'Tutorial',canais:'Canais de Venda',cvpage:'Collabs / Vendedores',cfgfin:'Tipos e Coleções',prest:'Prestação de Contas',upload:'Importar Planilha Bling',cardapios:'Cardápios',planejcompras:'Planejamento de Compras'};
+  var EXTRA_TITLES={upload:'Integração Bling · Receitas no Período',importdesp:'Integração Bling · Despesas no Período',pipelineb2c:'Pipeline B2C',painelgerencial:'Painel Gerencial',campanhas:'Campanhas',mensagens:'Biblioteca de Conteúdos',homologacao:'Lista de Homologação',transmissaooficial:'Transmissão Oficial · Planejamento',canaiscampanha:'Canais de Campanha',tarefas:'Tarefas & Follow-up',whatsapp:'Conversas WhatsApp',tutorial:'Tutorial',tutorialfin:'Tutorial',canais:'Canais de Venda',cvpage:'Collabs / Vendedores',cfgfin:'Tipos e Coleções',prest:'Prestação de Contas',cardapios:'Cardápios',planejcompras:'Planejamento de Compras'};
   document.getElementById('page-title').textContent=CRM_PAGES[pageId]?CRM_PAGES[pageId].label:(ESTOQUE_PAGES[pageId]?ESTOQUE_PAGES[pageId].label:(EXTRA_TITLES[pageId]||pageId));
   var el=document.getElementById('main-content');
   var iframeWrap=document.getElementById('financeiro-iframe-wrap');

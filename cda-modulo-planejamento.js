@@ -521,7 +521,8 @@ async function paOrcamentoRealizado(){
   var rows=await sb.get('cda_pa_realizado_mensal','ano=eq.'+ano+'&mes=eq.'+mes);
   var val={},orig={};rows.forEach(function(x){val[x.centro_custo_id]=Number(x.valor_realizado)||0;orig[x.centro_custo_id]=x.origem;});
   var podeEd=paPodeEditar();
-  var acoes=(podeEd?'<button class="btn btn-primary btn-sm" onclick="paAbrirImportacao()">⬆ Importar Excel</button>':'')+(paIsAdmin()?'<button class="btn btn-danger btn-sm" onclick="paAbrirLimpeza()">🗑 Limpar Período</button>':'')+'<button class="btn btn-ghost btn-sm" onclick="paTutorialInformativo(\'realizado\')">ℹ️ Tutorial Informativo</button>';
+  // 07/12/2026: importações do BLING centralizadas em Financeiro › Integração Bling (receitas e despesas) — aqui fica só o atalho
+  var acoes='<button class="btn btn-primary btn-sm" onclick="paIrIntegracaoBling(\'upload\')" title="Planilha de vendas do BLING: atualiza Prestações, Histórico de Compras e a Receita do Realizado">⬆ Receitas (Integração Bling)</button><button class="btn btn-primary btn-sm" onclick="paIrIntegracaoBling(\'importdesp\')" title="Relatório de Pagamentos do BLING: atualiza as Despesas do Realizado">⬇ Despesas (Integração Bling)</button>'+(paIsAdmin()?'<button class="btn btn-danger btn-sm" onclick="paAbrirLimpeza()">🗑 Limpar Período</button>':'')+'<button class="btn btn-ghost btn-sm" onclick="paTutorialInformativo(\'realizado\')">ℹ️ Tutorial Informativo</button>';
   var html=paFiltroHTML(h,{anos:anos,mes:true,acoes:acoes});
   var totMes={RECEITAS:0,DESPESAS:0};
   h.centros.forEach(function(cc){var c=h.contas.find(function(x){return x.id===cc.subconta.conta_id;});if(c)totMes[c.tipo]+=val[cc.id]||0;});
@@ -593,6 +594,7 @@ async function montarImportacaoRealizadoFin(containerId,opts){
     '<div id="pa-imp-res" aria-live="polite"></div><div id="pa-imp-fim" style="margin-top:10px" aria-live="polite"></div>';
   el.innerHTML=html;
 }
+function paIrIntegracaoBling(pagina){currentProject='financeiro';navigateCRM(pagina);}
 // Total já gravado no Realizado de um mês para um tipo (usado pelo Financeiro › Integração Bling, que roda no iframe)
 async function paRealizadoGravadoMes(ano,mes,tipo){
   var h=await paCarregarHierarquia(),ids={};h.centros.forEach(function(c){if(c.conta&&c.conta.tipo===tipo)ids[c.id]=1;});
@@ -2799,7 +2801,7 @@ var PA_TUT={
  realizado:{t:'Orçamento › Realizado',d:'Valores realizados mês a mês, por centro de custo. Os dados vêm do sistema ERP BLING, exportados em planilha Excel e importados aqui. Em breve a planilha será substituída por integração direta (API) com o BLING.',c:[
   ['Origem dos dados — Receitas','BLING › Relatório de Vendas. Na planilha, a coluna "Vendedor" é o canal de venda (centro de receita) e "Total Venda" é o valor. Também aceita a exportação detalhada de vendas do BLING (uma linha por item, colunas "Nome" e "Valor total"): o sistema soma o Valor total por Nome (vendedor) e considera só pedidos com Situação = Atendido.'],
   ['Origem dos dados — Despesas','BLING › Relatório de Pagamentos. 1ª coluna = centro de custo (categoria do BLING), 2ª coluna = valor pago no mês.'],
-  ['⬆ Importar Excel','Escolha ano e mês e o arquivo. Cada aba precisa ter "Receita" ou "Despesa" no nome (ou escolha o tipo). Cada aba substitui o mês inteiro daquela conta. Antes de gravar aparece a prévia: centros reconhecidos, apelidos e nomes não encontrados.'],
+  ['⬆ Receitas / ⬇ Despesas (Integração Bling)','Desde 07/12/2026 o Realizado é importado em Financeiro › Integração Bling: "1 – Receitas no Período" (planilha de vendas do BLING — atualiza também Prestações e Histórico de Compras) e "2 – Despesas no Período" (Relatório de Pagamentos). Os botões aqui levam para essas telas. Cada importação substitui o mês inteiro daquela conta; antes de gravar aparece a prévia com centros reconhecidos, apelidos e nomes não encontrados.'],
   ['Apelidos de importação','Quando o nome no BLING é diferente do cadastro, o apelido (Tabela Contábil › Apelidos de importação) indica o centro certo. Ex.: "Impostos Parcelamento sobre Vendas" → Impostos - Parcelamento; "Brindes" → Brindes / Permutas.'],
   ['Mês','Mês exibido na tabela. "Último mês realizado" (acima da tabela) é o último mês com lançamentos no ano.'],
   ['Realizado do mês','Valor do centro no mês. Campos com borda dourada podem ser corrigidos (digite e tecle Enter) por quem tem permissão de edição — uso só para ajustes pontuais; o normal é importar do BLING.'],

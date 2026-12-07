@@ -464,9 +464,9 @@ tr:hover td{background:#faf7f0;}
 
       <h4>2. Relatórios do BLING usados no ecossistema</h4>
       <table class="tb-t"><thead><tr><th>Relatório BLING</th><th>Onde é importado</th><th>Para onde vai</th></tr></thead><tbody>
-        <tr><td>Relatório de Vendas — por produto</td><td>Financeiro › Importar Planilha Bling (esta tela)</td><td>Prestação de Contas + Histórico de Compras</td></tr>
-        <tr><td>Relatório de Vendas — total por vendedor (colunas "Vendedor" e "Total Venda")</td><td>Planejamento Anual › Orçamento › Realizado › Importar (Receitas)</td><td>Realizado mensal por centro de custo (canal → centro)</td></tr>
-        <tr><td>Relatório de Pagamentos (1ª coluna = categoria/centro; 2ª = valor)</td><td>Planejamento Anual › Orçamento › Realizado › Importar (Despesas)</td><td>Realizado mensal por centro de custo</td></tr>
+        <tr><td>Relatório de Vendas — por produto</td><td>Financeiro › Integração Bling › 1 – Receitas no Período (esta tela)</td><td>Prestação de Contas + Histórico de Compras + Receita do Orçamento Realizado (caixa "Atualizar também…")</td></tr>
+        <tr><td>Relatório de Vendas — total por vendedor (colunas "Vendedor" e "Total Venda")</td><td>Desde 07/12/2026: a mesma planilha da linha acima (Financeiro › 1 – Receitas no Período). A importação no Realizado foi retirada.</td><td>Realizado mensal por centro de custo (canal → centro)</td></tr>
+        <tr><td>Relatório de Pagamentos (1ª coluna = categoria/centro; 2ª = valor)</td><td>Financeiro › Integração Bling › 2 – Despesas no Período</td><td>Realizado mensal por centro de custo</td></tr>
       </tbody></table>
       <ul>
         <li>As linhas 1 e 2 vêm do <b>mesmo relatório de vendas</b>: a soma das prestações do mês deve bater com a Receita do Orçamento Realizado.</li>
@@ -476,7 +476,7 @@ tr:hover td{background:#faf7f0;}
 
       <h4>3. Importações por Excel no ecossistema (levantamento 29/10/2026)</h4>
       <table class="tb-t"><thead><tr><th>Módulo › tela</th><th>Planilha</th><th>Origem</th><th>Destino na centralização</th></tr></thead><tbody>
-        <tr><td>Financeiro › Importar Planilha Bling</td><td>Vendas por produto</td><td>BLING</td><td>Vai para a Integração API Bling (tela 3)</td></tr>
+        <tr><td>Financeiro › Integração Bling › 1 – Receitas no Período (antes "Importar Planilha Bling")</td><td>Vendas por produto</td><td>BLING</td><td>Vai para a Integração API Bling (tela 3)</td></tr>
         <tr><td>Planejamento Anual › Orçamento › Realizado › Importar</td><td>Vendas por vendedor · Pagamentos</td><td>BLING</td><td>Vai para a Integração API Bling (telas 1 e 2)</td></tr>
         <tr><td>Planejamento Anual › Orçamento › Previsto › Importar</td><td>Previsto do ano + Realizado do ano anterior (layout Manus)</td><td>Planilha própria</td><td>Fica onde está</td></tr>
         <tr><td>Painel › Ações › Importar Excel</td><td>Tarefas do plano de ação</td><td>Planilha própria</td><td>Fica onde está</td></tr>
