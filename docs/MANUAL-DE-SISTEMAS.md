@@ -1523,9 +1523,9 @@ Excel — quando a API entrar, muda só a origem dos dados, as telas continuam.
   Situação…): `paLerPlanilha` soma o Valor total por Nome (vendedor) só com Situação = Atendido.
   O Realizado grava o Valor total do BLING; pedidos em que ele não fecha com Qtde × Preço − Desc. +
   Frete aparecem como diferença na conferência (nov/2026: R$ 630,35).
-- **Planejamento Anual › Realizado**: botões "⬆ Receitas / ⬇ Despesas (Integração Bling)" levam ao
-  Financeiro (`paIrIntegracaoBling`); edição manual e 🗑 Limpar Período continuam. A função
-  `paAbrirImportacao` (modal antigo) ficou no código sem botão.
+- **Planejamento Anual › Realizado**: sem importação e sem atalhos (decisão de Cardoso, 07/12/2026);
+  o modal antigo `paAbrirImportacao` foi removido. Edição manual e 🗑 Limpar Período continuam.
+  `paLerPlanilha`, `paImportarPrevia` e `paImportarConfirmar` seguem no módulo (usados pelo Financeiro).
 - **Permissão**: gravar no Realizado exige `cda_pa_pode_escrever()` (admin ou Planejamento Anual com
   escrita); sem ela o Financeiro importa só as prestações e avisa.
 - **Validação (07/12/2026)**: novembro/2026 pelo caminho novo = gravado pelo antigo — Receitas
