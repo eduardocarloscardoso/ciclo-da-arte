@@ -592,12 +592,28 @@ async function paRealizadoGravadoMes(ano,mes,tipo){
 }
 // Integração Bling por API (08/12/2026) — chamada pelo Financeiro (iframe) com a sessão do usuário logado.
 // Ações: pedidos_ids {ano,mes} · pedidos_linhas {ids} (mesmas 35 colunas da exportação "Vendas com Cadastro Completo").
-async function paBlingApi(body){
+// Sessão: renova o token antes da chamada (aba parada > 1 h deixa o token vencido) e, se ainda vier 401, renova e tenta 1 vez.
+async function _paTokenAtual(forcar){
   try{
-    var r=await axios.post(SUPABASE_URL+'/functions/v1/bling-api',body||{},{headers:{'Authorization':sb.headers.Authorization,'apikey':SUPABASE_KEY,'Content-Type':'application/json'},timeout:170000});
+    var r=forcar?await sbAuth.auth.refreshSession():await sbAuth.auth.getSession();
+    var s=r&&r.data&&r.data.session;
+    if(s&&s.access_token)sb.headers.Authorization='Bearer '+s.access_token;
+  }catch(e){console.warn('renovação de sessão',e);}
+  return sb.headers.Authorization;
+}
+async function paBlingApi(body){
+  var post=async function(forcar){
+    var auth=await _paTokenAtual(forcar);
+    return axios.post(SUPABASE_URL+'/functions/v1/bling-api',body||{},{headers:{'Authorization':auth,'apikey':SUPABASE_KEY,'Content-Type':'application/json'},timeout:170000});
+  };
+  try{
+    var r;
+    try{r=await post(false);}
+    catch(e1){if(e1&&e1.response&&e1.response.status===401)r=await post(true);else throw e1;}
     return r.data;
   }catch(e){
     var d=e&&e.response&&e.response.data,c=d&&d.erro;
+    if(!c&&e&&e.response&&e.response.status===401)c='NAO_AUTENTICADO';
     var txt={NAO_AUTENTICADO:'Sessão expirada — saia e entre de novo no sistema.',SEM_PERMISSAO:'Seu usuário não tem acesso ao Financeiro.',
       BLING_NAO_CONECTADO:'O Bling não está conectado ao sistema.',BLING_REAUTORIZAR:'A autorização do Bling expirou — é preciso autorizar o aplicativo de novo.',
       BLING_LIMITE:'O Bling recusou por excesso de consultas — aguarde 1 minuto e tente de novo.'}[c];
