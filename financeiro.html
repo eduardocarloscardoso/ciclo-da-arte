@@ -87,6 +87,7 @@ tr:hover td{background:#faf7f0;}
 .b-sage{background:#e3f0e8;color:var(--sage);}
 .b-vio{background:#efe8f7;color:var(--violet);}
 .b-gd{background:#fdf3dc;color:#8a6510;}
+.b-conf{background:#fff6cc;color:#9a7b00;}
 .b-ink{background:var(--ink);color:var(--cream);}
 /* FILTER */
 .fb{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center;}
@@ -356,6 +357,7 @@ tr:hover td{background:#faf7f0;}
           <select id="f-prest-status" onchange="rPrestList()">
             <option value="">Todos os Status</option>
             <option value="em_aberto">Em Aberto</option>
+            <option value="conferido">Conferido</option>
             <option value="enviado">Enviado</option>
             <option value="finalizado">Finalizado</option>
           </select>
@@ -1078,7 +1080,7 @@ function rPrestList(){
   }).sort((a,b)=>(b.mes||'').localeCompare(a.mes||''));
   const cnt=document.getElementById('prest-cnt');
   if(cnt)cnt.textContent=filtered.length+' prestação(ões)';
-  document.getElementById('prest-list').innerHTML=`<div class="tw"><div class="th" style="display:flex;justify-content:space-between;align-items:center"><h3>Histórico</h3><button class="btn sm rust" onclick="abrirModalPeriodo()">📅 Resumo Prestação por Período</button></div><div class="ts"><table><thead><tr><th>Artista / Collab</th><th>Canal(is)</th><th>Mês Ref.</th><th>Peças</th><th>Valor Líquido</th><th>Comissão Devida</th><th style="white-space:normal;max-width:90px">Comissão Mensal<br>Final Devida</th><th>Status</th><th>Ações</th></tr></thead><tbody>${filtered.map(p=>{const c=calcP(p);const canaisStr=(p.secoes||[]).map(s=>s.canal).join(', ')||(p.canal||'');const finalDevida=c.com+(p.saldo_anterior||0)+(p.outros_descontos||0);return`<tr><td><b>${p.collab_nome}</b></td><td><span class="badge b-vio" style="font-size:9px">${canaisStr}</span></td><td class="mn">${mesLabel(p.mes)}</td><td class="mn">${c.qtde}</td><td class="mn" style="color:var(--gold);font-weight:700">${R(c.subtotal+c.frete)}</td><td class="mn tg">${R(c.com)}</td><td class="mn" style="color:${finalDevida>=0?'var(--sage)':'var(--rust)'};font-weight:700">${R(finalDevida)}<div style="font-size:8px;color:#aaa;font-weight:400">Saldo Mensal + Outros Descontos</div></td><td>${(function(st,pid){var cfg={em_aberto:{cls:'b-vio',lbl:'🔵 Em Aberto'},enviado:{cls:'b-gd',lbl:'🟠 Enviado'},finalizado:{cls:'b-sage',lbl:'🟢 Finalizado'},recalcular_valores:{cls:'b-vio',lbl:'🔄 Recalcular Valores'}};var c=cfg[st]||cfg['em_aberto'];return'<span class="badge '+c.cls+' prest-status-badge" data-prest-status-id="'+pid+'" style="font-size:9px">'+c.lbl+'</span>';})(p.status_prest||'em_aberto',p.id)}${evpStatusPrest(p)==='pend'?'<div style="margin-top:4px"><span class="badge" style="font-size:9px;white-space:nowrap;background:#fbecea;color:var(--rust);border:1px solid var(--rust)" title="Eventos do mês ainda não concluídos">📅 Eventos pendentes</span></div>':''}</td><td style="display:flex;gap:5px"><button class="btn sm rust" onclick="verPrest(${p.id})">Ver</button><button class="btn sm" onclick="delPrest(${p.id})" title="Deletar">🗑</button></td></tr>`;}).join('')}
+  document.getElementById('prest-list').innerHTML=`<div class="tw"><div class="th" style="display:flex;justify-content:space-between;align-items:center"><h3>Histórico</h3><button class="btn sm rust" onclick="abrirModalPeriodo()">📅 Resumo Prestação por Período</button></div><div class="ts"><table><thead><tr><th>Artista / Collab</th><th>Canal(is)</th><th>Mês Ref.</th><th>Peças</th><th>Valor Líquido</th><th>Comissão Devida</th><th style="white-space:normal;max-width:90px">Comissão Mensal<br>Final Devida</th><th>Status</th><th>Ações</th></tr></thead><tbody>${filtered.map(p=>{const c=calcP(p);const canaisStr=(p.secoes||[]).map(s=>s.canal).join(', ')||(p.canal||'');const finalDevida=c.com+(p.saldo_anterior||0)+(p.outros_descontos||0);return`<tr><td><b>${p.collab_nome}</b></td><td><span class="badge b-vio" style="font-size:9px">${canaisStr}</span></td><td class="mn">${mesLabel(p.mes)}</td><td class="mn">${c.qtde}</td><td class="mn" style="color:var(--gold);font-weight:700">${R(c.subtotal+c.frete)}</td><td class="mn tg">${R(c.com)}</td><td class="mn" style="color:${finalDevida>=0?'var(--sage)':'var(--rust)'};font-weight:700">${R(finalDevida)}<div style="font-size:8px;color:#aaa;font-weight:400">Saldo Mensal + Outros Descontos</div></td><td>${(function(st,pid){var cfg={em_aberto:{cls:'b-vio',lbl:'🔵 Em Aberto'},conferido:{cls:'b-conf',lbl:'🟡 Conferido'},enviado:{cls:'b-gd',lbl:'🟠 Enviado'},finalizado:{cls:'b-sage',lbl:'🟢 Finalizado'},recalcular_valores:{cls:'b-vio',lbl:'🔄 Recalcular Valores'}};var c=cfg[st]||cfg['em_aberto'];return'<span class="badge '+c.cls+' prest-status-badge" data-prest-status-id="'+pid+'" style="font-size:9px">'+c.lbl+'</span>';})(p.status_prest||'em_aberto',p.id)}${evpStatusPrest(p)==='pend'?'<div style="margin-top:4px"><span class="badge" style="font-size:9px;white-space:nowrap;background:#fbecea;color:var(--rust);border:1px solid var(--rust)" title="Eventos do mês ainda não concluídos">📅 Eventos pendentes</span></div>':''}</td><td style="display:flex;gap:5px"><button class="btn sm rust" onclick="verPrest(${p.id})">Ver</button><button class="btn sm" onclick="delPrest(${p.id})" title="Deletar">🗑</button></td></tr>`;}).join('')}
       <tr style="background:var(--ink);color:var(--cream);font-weight:700;font-size:11px">
         <td style="padding:8px 12px">
           ${[...new Set(filtered.map(p=>p.collab_nome))].length} collab(s)
@@ -1500,12 +1502,12 @@ function verPrest(id){
         <div class="kpi-s" style="color:#aaa">Saldo Mensal + Outros Descontos</div>
       </div>
     </div>
-    <div style="border:2px solid var(--ink);border-radius:6px;padding:16px 20px;margin-bottom:16px;background:${(p.status_prest||'em_aberto')==='finalizado'?'#eafaf0':(p.status_prest||'em_aberto')==='enviado'?'#fff7ee':'#f5f5f5'}">
+    <div style="border:2px solid var(--ink);border-radius:6px;padding:16px 20px;margin-bottom:16px;background:${(p.status_prest||'em_aberto')==='finalizado'?'#eafaf0':(p.status_prest||'em_aberto')==='enviado'?'#fff7ee':(p.status_prest||'em_aberto')==='conferido'?'#fffbe6':'#f5f5f5'}">
       <div style="font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;color:var(--ink)">Informações de Pagamento</div>
       <div style="display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start">
         <div>
           <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px">Status</div>
-          <span style="font-weight:900;font-size:15px;color:${(p.status_prest||'em_aberto')==='finalizado'?'var(--sage)':(p.status_prest||'em_aberto')==='enviado'?'#e8820c':'#4a90d9'}">${(p.status_prest||'em_aberto')==='finalizado'?'Finalizado':(p.status_prest||'em_aberto')==='enviado'?'Enviado':'Em Aberto'}</span>
+          <span style="font-weight:900;font-size:15px;color:${(p.status_prest||'em_aberto')==='finalizado'?'var(--sage)':(p.status_prest||'em_aberto')==='enviado'?'#e8820c':(p.status_prest||'em_aberto')==='conferido'?'#b08900':'#4a90d9'}">${(p.status_prest||'em_aberto')==='finalizado'?'Finalizado':(p.status_prest||'em_aberto')==='enviado'?'Enviado':(p.status_prest||'em_aberto')==='conferido'?'Conferido':'Em Aberto'}</span>
         </div>
         <div>
           <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px">Nº NF Collab</div>
@@ -1604,9 +1606,10 @@ function verPrest(id){
           <div style="flex:0 0 auto;min-width:130px">
             <div style="font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:1px;color:var(--ink);margin-bottom:4px">Status</div>
             <select id="inp-status-prest"
-              style="width:100%;border:2px solid ${(p.status_prest||'em_aberto')==='finalizado'?'var(--sage)':(p.status_prest||'em_aberto')==='enviado'?'#e8820c':'#4a90d9'};padding:4px 8px;font-family:inherit;font-size:12px;font-weight:700;box-sizing:border-box;background:${(p.status_prest||'em_aberto')==='finalizado'?'#eafaf0':(p.status_prest||'em_aberto')==='enviado'?'#fff7ee':'#eef4ff'};color:${(p.status_prest||'em_aberto')==='finalizado'?'var(--sage)':(p.status_prest||'em_aberto')==='enviado'?'#e8820c':'#4a90d9'}"
+              style="width:100%;border:2px solid ${(p.status_prest||'em_aberto')==='finalizado'?'var(--sage)':(p.status_prest||'em_aberto')==='enviado'?'#e8820c':(p.status_prest||'em_aberto')==='conferido'?'#b08900':'#4a90d9'};padding:4px 8px;font-family:inherit;font-size:12px;font-weight:700;box-sizing:border-box;background:${(p.status_prest||'em_aberto')==='finalizado'?'#eafaf0':(p.status_prest||'em_aberto')==='enviado'?'#fff7ee':(p.status_prest||'em_aberto')==='conferido'?'#fffbe6':'#eef4ff'};color:${(p.status_prest||'em_aberto')==='finalizado'?'var(--sage)':(p.status_prest||'em_aberto')==='enviado'?'#e8820c':(p.status_prest||'em_aberto')==='conferido'?'#b08900':'#4a90d9'}"
               onchange="mudarStatusPrest('${p.id}',this)">
               <option value="em_aberto" ${(p.status_prest||'em_aberto')==='em_aberto'?'selected':''}>Em Aberto</option>
+              <option value="conferido" ${(p.status_prest||'')==='conferido'?'selected':''}>Conferido</option>
               <option value="enviado" ${(p.status_prest||'')==='enviado'?'selected':''}>Enviado</option>
               <option value="finalizado" ${(p.status_prest||'')==='finalizado'?'selected':''}>Finalizado</option>
             </select>
@@ -2353,6 +2356,7 @@ function upOrcGravar(mesRef){
   window._upOrc=null;
 }
 function doImport(){
+  window._prestVoltaramAberto=[];
   const mes=document.getElementById('up-mes').value;
   if(!mes){toast('Selecione o mês de referência');return;}
   if(!upParsed||!Object.keys(upParsed).length){toast('Nenhum dado para importar');return;}
@@ -2477,7 +2481,7 @@ function doImport(){
       // REGRA DE CONGELAMENTO (Eduardo, 13/07/2026): se a prestação já existente
       // estiver finalizado/enviado, reimportar planilha (ex.: corrigir peças/valores)
       // NÃO pode sobrescrever os % já congelados — só os itens/quantidades mudam.
-      if(statusAnteriorImport==='finalizado'||statusAnteriorImport==='enviado'){
+      if(statusAnteriorImport==='finalizado'||statusAnteriorImport==='enviado'||statusAnteriorImport==='conferido'){
         var secoesAntigas=prs[idxExist].secoes||[{canal:prs[idxExist].canal,cfg:prs[idxExist].cfg}];
         prestacao.secoes.forEach(function(secNova){
           var secAntiga=secoesAntigas.find(function(sa){return String(sa.canal_id)===String(secNova.canal_id);})
@@ -2489,6 +2493,15 @@ function doImport(){
           var snapCong=calcP(prestacao);
           prestacao.snap={tot:snapCong.tot,descTotal:snapCong.descTotal,subtotal:snapCong.subtotal,frete:snapCong.frete,imp:snapCong.imp,op:snapCong.op,cs:snapCong.cs,totDesc:snapCong.totDesc,liq:snapCong.liq,com:snapCong.com,qtde:snapCong.qtde};
         }catch(e){}
+      }
+      // STATUS CONFERIDO (Cardoso, 08/12/2026): se a reimportação mudou os valores, a conferência
+      // perdeu a validade — volta para "Em Aberto" e avisa no fim da importação.
+      if(statusAnteriorImport==='conferido'){
+        try{
+          var cOld=calcP(prs[idxExist]),cNew=calcP(prestacao);
+          var mudou=['tot','descTotal','frete','imp','op','cs','liq','com','qtde'].some(function(k){return Math.abs((Number(cOld[k])||0)-(Number(cNew[k])||0))>0.009;});
+          if(mudou){prestacao.status_prest='em_aberto';(window._prestVoltaramAberto=window._prestVoltaramAberto||[]).push(cvNome);}
+        }catch(eConf){console.error(eConf);}
       }
       prs[idxExist]=prestacao;
       // Remover duplicatas remanescentes
@@ -2520,6 +2533,10 @@ function doImport(){
   if(resumoParaCompras.length&&confirm('Deseja também salvar estes itens no Histórico de Compras?\n\nA gravação leva de 1 a 3 minutos: não feche nem recarregue a página até a barra de progresso terminar.')){
     sincronizarHistoricoComprasDaImportacao(resumoParaCompras);
   }
+  if(window._prestVoltaramAberto&&window._prestVoltaramAberto.length){
+    alert('Estas prestações estavam "Conferido", mas os valores mudaram com a reimportação e voltaram para "Em Aberto" — confira de novo:\n\n• '+window._prestVoltaramAberto.join('\n• '));
+  }
+  window._prestVoltaramAberto=null;
   upOrcGravar(mes);
   upData=null;upParsed=null;
   const fi3=document.getElementById('fi');if(fi3)fi3.value='';
@@ -2630,6 +2647,7 @@ async function mudarStatusPrest(id, selectEl){
 
   // Atualizar visual do select
   var cores={em_aberto:{border:'#4a90d9',bg:'#eef4ff',color:'#4a90d9'},
+             conferido:{border:'#d4a017',bg:'#fffbe6',color:'#b08900'},
              enviado:{border:'#e8820c',bg:'#fff7ee',color:'#e8820c'},
              finalizado:{border:'var(--sage)',bg:'#eafaf0',color:'var(--sage)'},
              recalcular_valores:{border:'var(--violet)',bg:'#f2ecfa',color:'var(--violet)'}};
@@ -2640,7 +2658,7 @@ async function mudarStatusPrest(id, selectEl){
 
   // Atualizar badge na listagem sem reload completo
   var listBadges=document.querySelectorAll('[data-prest-status-id="'+id+'"]');
-  var cfgBadge={em_aberto:{cls:'b-vio',lbl:'🔵 Em Aberto'},enviado:{cls:'b-gd',lbl:'🟠 Enviado'},finalizado:{cls:'b-sage',lbl:'🟢 Finalizado'},recalcular_valores:{cls:'b-vio',lbl:'🔄 Recalcular Valores'}};
+  var cfgBadge={em_aberto:{cls:'b-vio',lbl:'🔵 Em Aberto'},conferido:{cls:'b-conf',lbl:'🟡 Conferido'},enviado:{cls:'b-gd',lbl:'🟠 Enviado'},finalizado:{cls:'b-sage',lbl:'🟢 Finalizado'},recalcular_valores:{cls:'b-vio',lbl:'🔄 Recalcular Valores'}};
   var cc=cfgBadge[novoStatus]||cfgBadge['em_aberto'];
   listBadges.forEach(function(el){
     el.className='badge '+cc.cls+' '+'prest-status-badge';
@@ -2657,7 +2675,7 @@ async function mudarStatusPrest(id, selectEl){
     inpSaldo.style.cursor=novoStatus==='finalizado'?'not-allowed':'';
   }
 
-  toast('Status atualizado: '+{em_aberto:'Em Aberto',enviado:'Enviado',finalizado:'Finalizado'}[novoStatus],'ok');
+  toast('Status atualizado: '+{em_aberto:'Em Aberto',conferido:'Conferido',enviado:'Enviado',finalizado:'Finalizado'}[novoStatus],'ok');
 }
 
 // ════════════════════════════════════════════════

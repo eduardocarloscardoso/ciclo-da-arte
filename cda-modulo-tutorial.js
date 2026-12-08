@@ -297,7 +297,7 @@ var CDA_TUTORIAL_CONTEUDO = [
       '<h4>Campo no banco — onde cada regra mora</h4>' +
       '<table class="cda-tut-tabela cda-tut-tabela-campos"><tr><th>Regra / Informação</th><th>Campo</th></tr>' +
       '<tr><td>Saldo credor/devedor que propaga pro próximo mês</td><td><code>prestacoes.saldo_anterior</code></td></tr>' +
-      '<tr><td>Status do fluxo (em_aberto/enviado/finalizado/recalcular_valores)</td><td><code>prestacoes.status_prest</code></td></tr>' +
+      '<tr><td>Status do fluxo (em_aberto → conferido → enviado → finalizado; recalcular_valores). Conferido exige eventos do mês concluídos e volta sozinho para Em Aberto se uma reimportação mudar os valores</td><td><code>prestacoes.status_prest</code></td></tr>' +
       '<tr><td>Outros descontos aplicados na comissão final</td><td><code>prestacoes.outros_descontos</code></td></tr>' +
       '<tr><td>Canais incluídos nesta prestação (podem ser vários)</td><td><code>prestacoes.secoes</code> (uma seção por canal)</td></tr>' +
       '</table>'

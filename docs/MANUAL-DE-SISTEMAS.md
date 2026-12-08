@@ -1545,3 +1545,7 @@ Decisões de Cardoso (08/12/2026):
   Operacional + Royalties) — sem imposto/op/royalties, igual ao Total Líquido.
 - O rótulo antigo "Venda Bruta"/"Total Venda Bruta" (resumos, KPIs, PDFs, glossário) passou a
   "Total Pago pelo Cliente" — só o nome mudou, os valores são os mesmos. Ver também a fórmula da seção 9.
+- **Status "Conferido"** (08/12/2026): fluxo Em Aberto → **Conferido** → Enviado → Finalizado. Exige eventos
+  do mês concluídos (mesma trava dos demais); na reimportação mantém os % congelados (como Enviado/
+  Finalizado) e, se os valores (calcP: tot, desc., frete, imp., op., royalties, líquido, comissão, qtde)
+  mudarem, volta sozinho para Em Aberto com aviso listando as prestações. Selo 🟡 (classe `b-conf`).
