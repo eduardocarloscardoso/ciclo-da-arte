@@ -1996,10 +1996,16 @@ function parseRows(rows){
     // o Bling aplicou um desconto proporcional que só aparece na diferença
     // entre Qtde×Preço e "Valor total" (líquido real), captura essa diferença
     // como desconto — senão o valor bruto sobe pro sistema sem desconto nenhum.
-    if(desc===0&&isBlingCompleto&&iValorTotalNamed>=0){
+    // REGRA (Cardoso, 08/12/2026): no formato "Vendas com Cadastro Completo" o desconto é SEMPRE
+    // calculado pelo "Valor total" (valor efetivamente cobrado):
+    //   Desconto = (Quantidade × Preço unitário + Frete) − Valor total
+    // A coluna "Desconto proporcional total" é desprezada: em alguns pedidos o BLING repete nela um
+    // desconto que já veio embutido no Preço unitário (nov/2026: pedidos 8556, 8572, 8574, 8575, 8577,
+    // 8579 da Luedji e 8590 do Circo Voador) e a prestação ficava com desconto a mais.
+    if(isBlingCompleto&&iValorTotalNamed>=0){
       const valorTotalReal=toNum(row[iValorTotalNamed]);
-      if(valorTotalReal>0&&valorCalc>valorTotalReal){
-        desc=Math.round((valorCalc-valorTotalReal)*100)/100;
+      if(!isNaN(valorTotalReal)&&valorTotalReal>0){
+        desc=Math.max(0,Math.round((valorCalc+(frete||0)-valorTotalReal)*100)/100);
       }
     }
     const valor=valorCalc>0?valorCalc:toNum(row[8])||toNum(row[6])||0;
