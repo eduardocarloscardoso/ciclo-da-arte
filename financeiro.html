@@ -385,13 +385,10 @@ tr:hover td{background:#faf7f0;}
           <div class="fgr" style="margin:0;min-width:200px"><label>Mês de Referência *</label><input type="month" id="up-mes" value="" onchange="this.dataset.tocado='1';if(upParsed)upOrcPrevia()"></div>
           <button class="btn" id="up-bling-bt" onclick="upBuscarBling()" style="background:var(--sage);color:#fff;border-color:var(--sage);font-size:13px;padding:12px 22px">🔗 Buscar no Bling</button>
           <span id="up-bling-con" style="font-size:12px;color:var(--muted)">verificando conexão…</span>
+          <button class="btn sm" style="margin-left:auto" onclick="openMo('mo-up-plan')" title="Usar a planilha exportada do Bling quando a busca pela API não estiver disponível">📄 Importar por planilha (contingência)</button>
         </div>
-        <div style="font-size:12px;margin-top:10px;color:var(--ink)">Busca os pedidos <b>Atendidos</b> do mês direto do Bling. Correções (vendedor, valores) são feitas <b>no Bling</b> — depois é só buscar de novo.</div>
+        <div style="font-size:12px;margin-top:10px;color:var(--ink)">Busca os pedidos <b>Atendidos</b> do mês direto do Bling. Correções (vendedor, valores) são feitas <b>no Bling</b> — depois é só buscar de novo. O cadastro de Canais de Venda é recarregado automaticamente antes de cada pré-visualização.</div>
         <div id="up-bling-st" style="font-size:12px;display:none;margin-top:10px" aria-live="polite"></div>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-bottom:6px">
-        <span>⚠ Editou Canais de Venda recentemente? <a href="javascript:void(0)" onclick="syncCollabs()" style="color:var(--ink);font-weight:700">🔄 Sincronizar Cadastro</a> antes de buscar ou importar.</span>
-        <button class="btn sm" onclick="openMo('mo-up-plan')" title="Usar a planilha exportada do Bling quando a busca pela API não estiver disponível">📄 Importar por planilha (contingência)</button>
       </div>
       <div id="up-prev" style="display:none;margin-top:14px">
         <div class="tw">
@@ -473,7 +470,7 @@ tr:hover td{background:#faf7f0;}
         <li><b>Receitas</b> — Financeiro › Integração Bling › <b>1 – Receitas no Período</b>: escolha o Mês de Referência › <b>🔗 Buscar no Bling</b> › confira a pré-visualização › <b>Confirmar Importação</b>.</li>
         <li><b>Despesas</b> — <b>2 – Despesas no Período</b>: escolha ano e mês › <b>🔗 Buscar no Bling</b> › confira › <b>Importar Despesas</b>.</li>
         <li>Nada é gravado antes de confirmar. A busca leva de 1 a 2 minutos (o Bling limita 3 consultas por segundo) — não feche a tela.</li>
-        <li>Se editou Canais de Venda, clique em <b>Sincronizar Cadastro</b> antes.</li>
+        <li>O cadastro de <b>Canais de Venda</b> é recarregado automaticamente antes de cada pré-visualização — não é preciso sincronizar.</li>
       </ul>
 
       <h4>2. O que cada busca traz e para onde vai</h4>
@@ -2064,8 +2061,18 @@ function resolveCanal(nomeCanal){
 }
 
 
-function doFile(f){
+// 08/12/2026: antes de cada pré-visualização (Bling ou planilha) recarrega do banco os Canais de Venda e os parceiros —
+// substitui o antigo botão "Sincronizar Cadastro" (que só limpava a tela). Atualiza também o snapshot do diff-sync.
+async function upRecarregarCanais(){
+  const [colRows,cvsRows]=await Promise.all([sbFetchAll('canais'),sbFetchAll('parceiros')]);
+  SB_CACHE.collabs=colRows.map(SB_TABLE_MAP.collabs.fromRow);
+  SB_CACHE.cvs=cvsRows.map(SB_TABLE_MAP.cvs.fromRow);
+  SB_PREV_ROWS.collabs=JSON.parse(JSON.stringify(SB_CACHE.collabs));
+  SB_PREV_ROWS.cvs=JSON.parse(JSON.stringify(SB_CACHE.cvs));
+}
+async function doFile(f){
   if(!f)return;
+  try{await upRecarregarCanais();}catch(e){console.error(e);toast('Não foi possível recarregar os Canais de Venda — usando o cadastro carregado ao abrir a tela.');}
   window._upFile=f;window._upOrc=null;
   const r=new FileReader();
   r.onload=e=>{

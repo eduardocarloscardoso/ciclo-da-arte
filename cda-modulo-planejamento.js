@@ -577,13 +577,27 @@ async function montarImportacaoRealizadoFin(containerId,opts){
     '<label>Arquivo<input type="file" id="pa-imp-arq" accept=".xls,.xlsx" onchange="paImport=null;document.getElementById(\'pa-imp-res\').innerHTML=\'\';document.getElementById(\'pa-imp-fim\').innerHTML=\'\'"></label>';
   if(tipo==='DESPESAS'){
     // 08/12/2026: Bling (API) é o caminho padrão; a planilha (Relatório de Pagamentos) fica numa janela de contingência.
-    html+='<div class="card" style="margin-bottom:10px;border-color:rgba(74,124,89,.55)">'+
-      '<div class="pa-filtros" style="align-items:flex-end"><label>Ano<input type="number" id="pa-imp-ano" value="'+anoDef+'" style="width:100px"></label><label>Mês<select id="pa-imp-mes">'+mesOpts+'</select></label>'+
+    html+='<div class="card" style="margin-bottom:12px;border-color:rgba(74,124,89,.55)">'+
+      '<div class="pa-filtros" style="align-items:flex-end;margin-bottom:0"><label>Ano<input type="number" id="pa-imp-ano" value="'+anoDef+'" style="width:100px"></label><label>Mês<select id="pa-imp-mes">'+mesOpts+'</select></label>'+
       '<button class="btn btn-primary" id="pa-bling-bt" style="align-self:flex-end;padding:10px 20px" onclick="paDespBuscarBling()">🔗 Buscar no Bling</button>'+
-      '<span id="pa-bling-con" class="pa-mut" style="align-self:center;font-size:12.5px">verificando conexão…</span></div>'+
-      '<p class="pa-info" style="margin:10px 0 0">Busca as contas <b>pagas</b> no mês direto do Bling, somadas pela <b>categoria</b> (= centro de custo). A importação <b>substitui todas as despesas do mês</b>; se algum centro não for encontrado, <b>nada é gravado</b> — corrija a categoria no Bling ou crie um apelido em Planejamento Anual › Tabela Contábil.</p>'+
-      '<div id="pa-bling-st" style="font-size:12.5px;display:none;margin-top:8px" aria-live="polite"></div></div>'+
-      '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'pa-plan-mo\').style.display=\'flex\'">📄 Importar por planilha (contingência)</button></div>'+
+      '<span id="pa-bling-con" class="pa-mut" style="align-self:center;font-size:12.5px">verificando conexão…</span>'+
+      '<span style="margin-left:auto;display:flex;gap:8px;align-self:center">'+
+        '<button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'pa-plan-mo\').style.display=\'flex\'">📄 Importar por planilha (contingência)</button>'+
+        '<button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'pa-tut-mo\').style.display=\'flex\'">ℹ️ Tutorial</button></span></div>'+
+      '<div id="pa-bling-st" style="font-size:12.5px;display:none;margin-top:10px" aria-live="polite"></div></div>'+
+      '<div id="pa-tut-mo" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.55);align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display=\'none\'">'+
+        '<div class="card" style="max-width:760px;width:94%;max-height:86vh;overflow:auto;margin:0;font-size:13px;line-height:1.6">'+
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div class="card-title" style="margin:0">ℹ️ Tutorial — 2 Despesas no Período</div><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'pa-tut-mo\').style.display=\'none\'">✕</button></div>'+
+          '<p><b>1. Como atualizar o mês</b><br>Escolha ano e mês › <b>🔗 Buscar no Bling</b> › confira a pré-visualização › <b>Importar Despesas</b>. Nada é gravado antes de importar. A busca leva de 1 a 2 minutos (o Bling limita 3 consultas por segundo) — não feche a tela.</p>'+
+          '<p><b>2. O que vem do Bling</b><br>As <b>contas a pagar com data de pagamento no mês</b> (mesma base do Relatório de Pagamentos), somadas pela <b>categoria</b> de cada conta. A categoria do Bling é o <b>centro de custo</b> do Orçamento.</p>'+
+          '<p><b>3. Gravação</b><br>A importação <b>substitui todas as despesas do mês</b> no Orçamento Realizado (Planejamento Anual). Exige permissão de escrita no Planejamento Anual.</p>'+
+          '<p><b>4. "Centro não encontrado"</b><br>Quando o nome de uma categoria do Bling não existe na Tabela Contábil, <b>nada é gravado</b>. Corrija a categoria da conta no Bling, ou cadastre o centro / crie um <b>apelido</b> em Planejamento Anual › Tabela Contábil, e busque de novo.</p>'+
+          '<p><b>5. Avisos do Bling</b><br>• <b>"sem categoria no Bling"</b>: a conta foi paga sem categoria e cai no centro <b>Sem Categoria</b> (como no Relatório de Pagamentos). Ex.: nov/2026 — Gol Linhas Aéreas (doc. 6237/3, R$ 1.051,64) e Rafael Araújo de Sousa (doc. 001400/01, R$ 250,00). Para corrigir: abra a conta no Bling, informe a categoria e busque de novo.<br>'+
+          '• <b>"erro ao consultar a categoria"</b>: falha momentânea do Bling — busque de novo. O mês fica bloqueado até a categoria ser lida.<br>'+
+          '• <b>"não é pago total"</b>: conta com pagamento parcial — confira no Bling.</p>'+
+          '<p><b>6. Contingência</b><br>Se a busca não estiver disponível (indicador "⚠ Bling desconectado" ou Bling fora do ar), use <b>📄 Importar por planilha</b> com o Relatório de Pagamentos do Bling (1ª coluna = categoria, 2ª = valor). A pré-visualização mostra a fonte (Bling ou planilha).</p>'+
+          '<p><b>7. Conexão</b><br>Somente leitura, pelo usuário de consulta do Bling — o sistema nunca altera nada lá. Se aparecer "reautorizar", peça ao Claude um novo link de autorização.</p>'+
+        '</div></div>'+
       '<div id="pa-plan-mo" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.55);align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display=\'none\'">'+
         '<div class="card" style="max-width:620px;width:92%;margin:0">'+
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div class="card-title" style="margin:0">📄 Importar por planilha — contingência</div><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'pa-plan-mo\').style.display=\'none\'">✕</button></div>'+

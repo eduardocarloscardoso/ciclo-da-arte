@@ -1561,6 +1561,11 @@ Decisão de Cardoso (08/12/2026): automatizar receitas e despesas, com a planilh
   botão **📄 Importar por planilha (contingência)**, que abre uma janela (Receitas: modal `mo-up-plan` com a área de
   arrastar; Despesas: janela `pa-plan-mo` com o arquivo + Pré-visualizar). O título da pré-visualização mostra a
   **fonte** (Bling ou planilha). Tutorial Informativo reescrito (Bling padrão, planilha contingência, conexão).
+  Ajuste (08/12/2026, Cardoso): tudo numa linha só (mês · Buscar no Bling · conexão · Importar por planilha ·
+  Tutorial); em Despesas o texto explicativo saiu da tela e foi para o botão **ℹ️ Tutorial** (`pa-tut-mo`). Em Receitas
+  o "Sincronizar Cadastro" saiu: `doFile` passou a recarregar do banco Canais de Venda e parceiros
+  (`upRecarregarCanais`, atualiza também `SB_PREV_ROWS`) antes de cada pré-visualização — o botão antigo só limpava a
+  tela, não relia o cadastro. Contas sem categoria no Bling caem no centro "Sem Categoria" (igual ao Relatório).
 - **Validação nov/2026**: 121 pedidos / 352 linhas iguais à planilha; total API R$ 115.912,72 × planilha
   R$ 115.912,78 — os R$ 0,06 são arredondamento por linha da exportação (Rosembaum 0,01, Duda Beat
   0,01, Shows Gilsons 0,04); a API bate com o total cobrado de cada pedido.
