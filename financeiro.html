@@ -397,6 +397,11 @@ tr:hover td{background:#faf7f0;}
         <div class="ut">Arraste o arquivo .xlsx aqui</div>
         <div class="ud">ou clique para selecionar · Formato padrão Ciclo da Arte</div>
       </div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:12px;padding:12px 16px;border:2px solid var(--sage);background:#e3f0e8;flex-wrap:wrap">
+        <button class="btn sm" id="up-bling-bt" onclick="upBuscarBling()" style="background:var(--sage);color:#fff;border-color:var(--sage)">🔗 Buscar no Bling</button>
+        <span style="font-size:12px">Busca direto do Bling os pedidos <b>Atendidos</b> do Mês de Referência, sem planilha. A planilha acima fica como contingência.</span>
+        <div id="up-bling-st" style="width:100%;font-size:12px;display:none" aria-live="polite"></div>
+      </div>
       <input type="file" id="fi" accept=".xlsx,.xls" style="display:none" onchange="doFile(this.files[0])">
       <div id="up-prev" style="display:none;margin-top:20px">
         <div class="tw">
@@ -2152,6 +2157,48 @@ function doFile(f){
   r.readAsArrayBuffer(f);
 }
 
+
+// ── Buscar no Bling por API (08/12/2026) ─────────────────────────────────────
+// Busca os pedidos "Atendido" do Mês de Referência pela API do Bling (função bling-api, usuário de consulta),
+// monta uma planilha idêntica à exportação "Vendas com Cadastro Completo" e segue pelo MESMO caminho do upload
+// (doFile → parseRows / paLerPlanilha). Desconto pela regra do total cobrado: (Qtde × Preço + Frete) − Total do pedido.
+let UP_BLING_ATIVO=false;
+async function upBuscarBling(){
+  if(UP_BLING_ATIVO)return;
+  const P=window.parent,st=document.getElementById('up-bling-st'),bt=document.getElementById('up-bling-bt');
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const mostra=(h,cor)=>{st.style.display='block';st.style.color=cor||'';st.innerHTML=h;};
+  if(!P||P===window||typeof P.paBlingApi!=='function'){mostra('Abra esta tela pelo sistema (menu Financeiro › Integração Bling) para buscar no Bling.','var(--rust)');return;}
+  const mv=(document.getElementById('up-mes').value||'').split('-'),ano=+mv[0],mes=+mv[1];
+  if(!ano||!mes){toast('Escolha o Mês de Referência antes de buscar no Bling.');return;}
+  const ref=String(mes).padStart(2,'0')+'/'+ano;
+  UP_BLING_ATIVO=true;bt.disabled=true;bt.style.opacity='.6';
+  try{
+    mostra('⏳ Consultando os pedidos Atendidos de '+ref+' no Bling…');
+    const r=await P.paBlingApi({acao:'pedidos_ids',ano:ano,mes:mes});
+    const ids=(r&&r.ids)||[];
+    if(!ids.length){mostra('Nenhum pedido Atendido no Bling em '+ref+'.','var(--rust)');return;}
+    const LOTE=30,linhas=[],avisos=[];let cab=null;
+    for(let i=0;i<ids.length;i+=LOTE){
+      mostra('⏳ Lendo pedidos no Bling: '+Math.min(i+LOTE,ids.length)+' de '+ids.length+' ('+ref+')… não feche esta tela.');
+      const x=await P.paBlingApi({acao:'pedidos_linhas',ids:ids.slice(i,i+LOTE)});
+      cab=x.cabecalho;(x.linhas||[]).forEach(l=>{l[1]=Number(l[1])||l[1];linhas.push(l);}); // nº do pedido numérico, como na planilha(x.avisos||[]).forEach(a=>avisos.push(a));
+    }
+    if(!linhas.length){mostra('Os pedidos de '+ref+' não trouxeram itens.','var(--rust)');return;}
+    const ws=XLSX.utils.aoa_to_sheet([cab].concat(linhas));
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Vendas');
+    const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+    const nomeArq='Bling API — vendas '+String(mes).padStart(2,'0')+'-'+ano+'.xlsx';
+    const f=new File([buf],nomeArq,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const npd=new Set(linhas.map(l=>l[1])).size;
+    mostra('✔ Bling '+ref+': <b>'+npd+' pedidos</b> · '+linhas.length+' itens. Confira a pré-visualização abaixo e clique em Confirmar Importação.'+
+      (avisos.length?'<div style="color:var(--rust);margin-top:6px">⚠ '+avisos.length+' aviso(s) do Bling:<br>'+avisos.map(esc).join('<br>')+'</div>':''),
+      'var(--ink)');
+    doFile(f);
+  }catch(e){
+    console.error(e);mostra('⛔ '+esc(e&&e.message||e)+' — se precisar, use a planilha exportada do Bling (contingência).','var(--rust)');
+  }finally{UP_BLING_ATIVO=false;bt.disabled=false;bt.style.opacity='';}
+}
 
 // ── Gravação do Histórico com progresso e proteção (01/11/2026) ─────────────
 // Barra de progresso, aviso para não fechar/recarregar a página (também no hub, por postMessage) e

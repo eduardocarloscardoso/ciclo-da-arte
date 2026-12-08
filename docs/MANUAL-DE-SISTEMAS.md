@@ -1533,6 +1533,27 @@ Excel — quando a API entrar, muda só a origem dos dados, as telas continuam.
 - Outros ajustes: Mês de Referência abre no mês anterior (antes fixo em março/2026); botão fixo
   "Voltar ao Menu" escondido com o Financeiro dentro do hub.
 
+### 17.1 Receitas direto pela API do Bling — dez/2026
+
+Decisão de Cardoso (08/12/2026): automatizar receitas e despesas, com a planilha só como contingência.
+
+- **Conexão**: app privado "Ciclo Arte – Sistema de Gestão" no Bling (OAuth 2.0), autorizado com o
+  usuário de **consulta** CLAUDE CONSULTA (somente leitura). Client ID/Secret nos Secrets do Supabase
+  (`BLING_CLIENT_ID`, `BLING_CLIENT_SECRET`); token em `cda_bling_token` (id=1, RLS sem policies, só a
+  função lê). Callback: função `bling-oauth-callback` (state de uso único em `cda_bling_oauth_state`).
+- **Função `bling-api`** (verify_jwt; só admin ou equipe com projeto `financeiro`): `status`,
+  `pedidos_ids {ano,mes}` (situação Atendido = 9, pela data do pedido) e `pedidos_linhas {ids ≤ 40}`,
+  que devolve as **mesmas 35 colunas** da exportação "Vendas com Cadastro Completo". Renova o token
+  sozinha (6 h) e respeita o limite do Bling (~3 req/s).
+- **Desconto**: pela regra do total cobrado — (Σ Qtde × Preço + Frete + Outras) − Total do pedido,
+  rateado pelo valor bruto dos itens; cada pedido fecha no centavo com o total do Bling.
+- **Tela**: Financeiro › 1 – Receitas no Período › **🔗 Buscar no Bling** (usa o Mês de Referência;
+  lotes de 30 pedidos via `paBlingApi` no hub). Monta a planilha em memória e segue pelo mesmo
+  `doFile` → pré-visualização → Confirmar Importação (prestações, histórico e Realizado).
+- **Validação nov/2026**: 121 pedidos / 352 linhas iguais à planilha; total API R$ 115.912,72 × planilha
+  R$ 115.912,78 — os R$ 0,06 são arredondamento por linha da exportação (Rosembaum 0,01, Duda Beat
+  0,01, Shows Gilsons 0,04); a API bate com o total cobrado de cada pedido.
+
 ## 18. Prestação de Contas — nomenclatura e desconto pelo Valor total — dez/2026
 
 Decisões de Cardoso (08/12/2026):

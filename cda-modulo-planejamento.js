@@ -590,6 +590,20 @@ async function paRealizadoGravadoMes(ano,mes,tipo){
   var t=0,n=0;rows.forEach(function(x){if(ids[x.centro_custo_id]){t+=Number(x.valor_realizado)||0;n++;}});
   return {total:Math.round(t*100)/100,n:n};
 }
+// Integração Bling por API (08/12/2026) — chamada pelo Financeiro (iframe) com a sessão do usuário logado.
+// Ações: pedidos_ids {ano,mes} · pedidos_linhas {ids} (mesmas 35 colunas da exportação "Vendas com Cadastro Completo").
+async function paBlingApi(body){
+  try{
+    var r=await axios.post(SUPABASE_URL+'/functions/v1/bling-api',body||{},{headers:{'Authorization':sb.headers.Authorization,'apikey':SUPABASE_KEY,'Content-Type':'application/json'},timeout:170000});
+    return r.data;
+  }catch(e){
+    var d=e&&e.response&&e.response.data,c=d&&d.erro;
+    var txt={NAO_AUTENTICADO:'Sessão expirada — saia e entre de novo no sistema.',SEM_PERMISSAO:'Seu usuário não tem acesso ao Financeiro.',
+      BLING_NAO_CONECTADO:'O Bling não está conectado ao sistema.',BLING_REAUTORIZAR:'A autorização do Bling expirou — é preciso autorizar o aplicativo de novo.',
+      BLING_LIMITE:'O Bling recusou por excesso de consultas — aguarde 1 minuto e tente de novo.'}[c];
+    throw new Error(txt||('Falha na consulta ao Bling'+(c?' ('+c+')':'')+(d&&d.detalhe?': '+d.detalhe:'')));
+  }
+}
 function paLerPlanilha(arquivo, tipoForcado){
   return new Promise(function(resolve,reject){
     var fr=new FileReader();
