@@ -1228,7 +1228,7 @@ function renderizarPeriodoPDF(d){
     +'<div class="kpi"><div class="l">Base Comissão</div><div class="v">'+R(d.totBaseComissao)+'</div></div>'
     +'<div class="kpi"><div class="l">Comissão Devida</div><div class="v">'+R(d.totComDevida)+'</div></div></div>'
     +'<h2>Resumo por Canal de Venda (Mês a Mês)</h2>'
-    +'<table><thead><tr><th>Mês Ref.</th><th>Canal</th><th style="text-align:right">Peças</th><th style="text-align:right">Total Pago pelo Cliente<br><span style="font-size:8.5px;font-weight:400;text-transform:none;letter-spacing:0;opacity:.75">(Total Líquido + Frete)</span></th><th style="text-align:right">Frete</th><th style="text-align:right">Imposto</th><th style="text-align:right">Base Comissão</th><th style="text-align:right">Comissão Devida Mês</th><th style="text-align:right">Saldo Comissão Mês Anterior</th><th style="text-align:right">Saldo Comissão Mensal</th></tr></thead><tbody>'
+    +'<table><thead><tr><th>Mês Ref.</th><th>Canal</th><th style="text-align:right">Peças</th><th style="text-align:right"><span style="display:inline-block;text-align:center">Total Pago pelo Cliente<br><span style="font-size:8.5px;font-weight:400;text-transform:none;letter-spacing:0;opacity:.75">(Total Líquido + Frete)</span></span></th><th style="text-align:right">Frete</th><th style="text-align:right">Imposto</th><th style="text-align:right">Base Comissão</th><th style="text-align:right">Comissão Devida Mês</th><th style="text-align:right">Saldo Comissão Mês Anterior</th><th style="text-align:right">Saldo Comissão Mensal</th></tr></thead><tbody>'
     +linhasHtml
     +'<tr class="tot-row"><td colspan="2">TOTAL PERÍODO</td><td style="text-align:right">'+d.totPecas+'</td><td style="text-align:right">'+R(d.totVendaBruta)+'</td><td style="text-align:right">'+R(d.totFrete)+'</td><td style="text-align:right">'+R(d.totImposto)+'</td><td style="text-align:right">'+R(d.totBaseComissao)+'</td><td style="text-align:right">'+R(d.totComDevida)+'</td><td></td><td></td></tr></tbody></table>'
     +'<h2>Saldo do Período</h2>'
@@ -1374,7 +1374,7 @@ function _montarAnaliticoHtml(x){
     +'<h2>Composição Financeira do Período</h2>'
     +'<div style="border:1px solid #ddd;border-radius:6px;padding:14px">'+x.barra(x.finRows,x.mxFin,true)+'</div>'
     +'<h2>Resumo por Canal de Venda (Período Inteiro)</h2>'
-    +'<table><thead><tr><th>Canal</th><th style="text-align:center">Peças</th><th style="text-align:right">Total Pago pelo Cliente<br><span style="font-size:8.5px;font-weight:400;text-transform:none;letter-spacing:0;opacity:.75">(Total Líquido + Frete)</span></th><th style="text-align:right">Frete</th><th style="text-align:right">Imposto</th><th style="text-align:right">Desc. Oper.</th><th style="text-align:right">Desc. Royalties</th><th style="text-align:right">Base Comissão</th><th style="text-align:right">Comissão</th></tr></thead><tbody>'
+    +'<table><thead><tr><th>Canal</th><th style="text-align:center">Peças</th><th style="text-align:right"><span style="display:inline-block;text-align:center">Total Pago pelo Cliente<br><span style="font-size:8.5px;font-weight:400;text-transform:none;letter-spacing:0;opacity:.75">(Total Líquido + Frete)</span></span></th><th style="text-align:right">Frete</th><th style="text-align:right">Imposto</th><th style="text-align:right">Desc. Oper.</th><th style="text-align:right">Desc. Royalties</th><th style="text-align:right">Base Comissão</th><th style="text-align:right">Comissão</th></tr></thead><tbody>'
     +x.canalHtml
     +'<tr class="tot-row"><td>TOTAL</td><td style="text-align:center">'+d.totPecas+'</td><td style="text-align:right">'+N(d.totVendaBruta)+'</td><td style="text-align:right">'+N(d.totFrete)+'</td><td style="text-align:right">'+N(d.totImposto)+'</td><td style="text-align:right">'+N(d.totOp)+'</td><td style="text-align:right">'+N(d.totCs)+'</td><td style="text-align:right">'+N(d.totBaseComissao)+'</td><td style="text-align:right">'+N(d.totComDevida)+'</td></tr>'
     +'</tbody></table>'
@@ -1554,7 +1554,7 @@ function verPrest(id){
             <tr style="background:var(--ink);color:var(--cream)">
               <th style="padding:8px 10px;text-align:left;white-space:nowrap">Canal</th>
               <th style="padding:8px 6px;text-align:center">Peças</th>
-              <th style="padding:8px 6px;text-align:right;white-space:nowrap">Total Pago pelo Cliente<br><span style="font-size:8.5px;font-weight:400;text-transform:none;letter-spacing:0;opacity:.75">(Total Líquido + Frete)</span></th>
+              <th style="padding:8px 6px;text-align:right;white-space:nowrap"><span style="display:inline-block;text-align:center">Total Pago pelo Cliente<br><span style="font-size:8.5px;font-weight:400;text-transform:none;letter-spacing:0;opacity:.75">(Total Líquido + Frete)</span></span></th>
               <th style="padding:8px 6px;text-align:right;color:#f8c96c;white-space:nowrap">Frete</th>
               <th style="padding:8px 6px;text-align:right;color:#f8c96c;white-space:nowrap">Imposto</th>
               <th style="padding:8px 6px;text-align:right;color:#f8c96c;white-space:nowrap">Desc. Oper.</th>
