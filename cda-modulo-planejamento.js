@@ -573,24 +573,45 @@ async function montarImportacaoRealizadoFin(containerId,opts){
   var html='<div class="ph"><h1>'+(tipo==='RECEITAS'?'⬆ 1 – Receitas':'⬇ 2 – Despesas')+' no Período</h1><p>Financeiro · Integração Bling · grava em Planejamento Anual › Orçamento › Realizado</p></div>';
   if(!paPodeEditar()){el.innerHTML=html+'<div class="card">🔒 Esta importação grava no Orçamento Realizado do Planejamento Anual e exige permissão de escrita lá (administrador ou usuário com o Planejamento Anual liberado para gravação).</div>';return;}
   var mesOpts=PA_MESES.map(function(n,i){return '<option value="'+(i+1)+'" '+(i+1===mesDef?'selected':'')+'>'+n+'</option>';}).join('');
-  var orig=tipo==='DESPESAS'?'<b>BLING › Relatório de Pagamentos</b> (1ª coluna = categoria/centro de custo, 2ª = valor pago no mês). A aba do BLING vem como "Worksheet" — aqui o tipo já é Despesas.'
-    :'<b>BLING › exportação de vendas</b> (detalhada por item, ou total por Vendedor).';
+  var arqUI='<input type="hidden" id="pa-imp-tipo" value="'+tipo+'">'+
+    '<label>Arquivo<input type="file" id="pa-imp-arq" accept=".xls,.xlsx" onchange="paImport=null;document.getElementById(\'pa-imp-res\').innerHTML=\'\';document.getElementById(\'pa-imp-fim\').innerHTML=\'\'"></label>';
+  if(tipo==='DESPESAS'){
+    // 08/12/2026: Bling (API) é o caminho padrão; a planilha (Relatório de Pagamentos) fica numa janela de contingência.
+    html+='<div class="card" style="margin-bottom:10px;border-color:rgba(74,124,89,.55)">'+
+      '<div class="pa-filtros" style="align-items:flex-end"><label>Ano<input type="number" id="pa-imp-ano" value="'+anoDef+'" style="width:100px"></label><label>Mês<select id="pa-imp-mes">'+mesOpts+'</select></label>'+
+      '<button class="btn btn-primary" id="pa-bling-bt" style="align-self:flex-end;padding:10px 20px" onclick="paDespBuscarBling()">🔗 Buscar no Bling</button>'+
+      '<span id="pa-bling-con" class="pa-mut" style="align-self:center;font-size:12.5px">verificando conexão…</span></div>'+
+      '<p class="pa-info" style="margin:10px 0 0">Busca as contas <b>pagas</b> no mês direto do Bling, somadas pela <b>categoria</b> (= centro de custo). A importação <b>substitui todas as despesas do mês</b>; se algum centro não for encontrado, <b>nada é gravado</b> — corrija a categoria no Bling ou crie um apelido em Planejamento Anual › Tabela Contábil.</p>'+
+      '<div id="pa-bling-st" style="font-size:12.5px;display:none;margin-top:8px" aria-live="polite"></div></div>'+
+      '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'pa-plan-mo\').style.display=\'flex\'">📄 Importar por planilha (contingência)</button></div>'+
+      '<div id="pa-plan-mo" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.55);align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display=\'none\'">'+
+        '<div class="card" style="max-width:620px;width:92%;margin:0">'+
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div class="card-title" style="margin:0">📄 Importar por planilha — contingência</div><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'pa-plan-mo\').style.display=\'none\'">✕</button></div>'+
+          '<p class="pa-info" style="margin:0 0 12px">Use quando a busca no Bling não estiver disponível ou para conferir lado a lado. Arquivo: <b>BLING › Relatório de Pagamentos</b> (1ª coluna = categoria/centro de custo, 2ª = valor pago no mês). Ano e mês são os da tela principal.</p>'+
+          '<div class="pa-filtros">'+arqUI+
+          '<button class="btn btn-primary btn-sm" style="align-self:flex-end" onclick="document.getElementById(\'pa-imp-fim\').innerHTML=\'\';document.getElementById(\'pa-plan-mo\').style.display=\'none\';paImportarPrevia()">🔍 Pré-visualizar</button></div>'+
+        '</div></div>'+
+      '<div id="pa-imp-res" aria-live="polite"></div><div id="pa-imp-fim" style="margin-top:10px" aria-live="polite"></div>';
+    el.innerHTML=html;paBlingConDesp();return;
+  }
+  var orig='<b>BLING › exportação de vendas</b> (detalhada por item, ou total por Vendedor).';
   html+='<div class="card" style="margin-bottom:14px"><p class="pa-info" style="margin:0 0 12px">Arquivo: '+orig+' A importação <b>substitui todas as '+nomeT.toLowerCase()+' do mês escolhido</b>. Se algum centro não for encontrado, <b>nada é gravado</b> — cadastre o centro ou crie um apelido em Planejamento Anual › Tabela Contábil e pré-visualize de novo.</p>'+
-    '<div class="pa-filtros"><label>Ano<input type="number" id="pa-imp-ano" value="'+anoDef+'" style="width:100px"></label><label>Mês<select id="pa-imp-mes">'+mesOpts+'</select></label>'+
-    '<input type="hidden" id="pa-imp-tipo" value="'+tipo+'">'+
-    '<label>Arquivo<input type="file" id="pa-imp-arq" accept=".xls,.xlsx" onchange="paImport=null;document.getElementById(\'pa-imp-res\').innerHTML=\'\';document.getElementById(\'pa-imp-fim\').innerHTML=\'\'"></label>'+
-    '<button class="btn btn-primary btn-sm" style="align-self:flex-end" onclick="document.getElementById(\'pa-imp-fim\').innerHTML=\'\';paImportarPrevia()">🔍 Pré-visualizar</button></div>'+
-    (tipo==='DESPESAS'?'<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border:1px solid rgba(74,124,89,.5);background:rgba(74,124,89,.08)">'+
-      '<button class="btn btn-primary btn-sm" id="pa-bling-bt" onclick="paDespBuscarBling()">🔗 Buscar no Bling</button>'+
-      '<span class="pa-mut" style="font-size:12.5px">Busca direto do Bling as contas <b>pagas</b> no mês escolhido (categoria = centro de custo), sem planilha. O arquivo acima fica como contingência.</span>'+
-      '<div id="pa-bling-st" style="width:100%;font-size:12.5px;display:none" aria-live="polite"></div></div>':'')+
-    '</div>'+
+    '<div class="pa-filtros"><label>Ano<input type="number" id="pa-imp-ano" value="'+anoDef+'" style="width:100px"></label><label>Mês<select id="pa-imp-mes">'+mesOpts+'</select></label>'+arqUI+
+    '<button class="btn btn-primary btn-sm" style="align-self:flex-end" onclick="document.getElementById(\'pa-imp-fim\').innerHTML=\'\';paImportarPrevia()">🔍 Pré-visualizar</button></div></div>'+
     '<div id="pa-imp-res" aria-live="polite"></div><div id="pa-imp-fim" style="margin-top:10px" aria-live="polite"></div>';
   el.innerHTML=html;
 }
 // Financeiro › 2 – Despesas no Período › Buscar no Bling (08/12/2026): contas a pagar com pagamento no mês, somadas pela
 // categoria do Bling (= centro de custo, como no Relatório de Pagamentos). Monta a planilha em memória e segue pelo
 // mesmo caminho do arquivo (paImportarPrevia → cda_pa_importar_mes), com a mesma validação de centros.
+async function paBlingConDesp(ok){
+  var el=document.getElementById('pa-bling-con');if(!el)return;
+  var okH='<span style="color:var(--pos,#4a7c59);font-weight:700">✓ Bling conectado</span>';
+  if(ok===true){el.innerHTML=okH;return;}
+  try{var r=await paBlingApi({acao:'status'});
+    el.innerHTML=r&&r.conectado?okH:'<span style="color:#c94a2b;font-weight:700">⚠ Bling desconectado — é preciso reautorizar. Use a planilha (contingência).</span>';
+  }catch(e){el.innerHTML='<span style="color:#c94a2b;font-weight:700">⚠ '+paEsc(e&&e.message||e)+'</span>';}
+}
 var PA_BLING_DESP_ATIVO=false;
 async function paDespBuscarBling(){
   if(PA_BLING_DESP_ATIVO)return;
@@ -622,8 +643,8 @@ async function paDespBuscarBling(){
     var dt=new DataTransfer();dt.items.add(f);document.getElementById('pa-imp-arq').files=dt.files;
     mostra('✔ Bling '+ref+': <b>'+contas.length+' contas pagas</b> · '+paBRL(Math.round(tot*100)/100)+' em '+ordem.length+' categorias. Confira a pré-visualização abaixo e importe.'+
       (avisos.length?'<div style="color:#c94a2b;margin-top:6px">⚠ '+avisos.length+' aviso(s) do Bling:<br>'+avisos.map(paEsc).join('<br>')+'</div>':''));
-    await paImportarPrevia();
-  }catch(e){console.error(e);mostra('⛔ '+paEsc(e&&e.message||e)+' — se precisar, use o Relatório de Pagamentos exportado do Bling (contingência).','#c94a2b');}
+    paBlingConDesp(true);await paImportarPrevia();
+  }catch(e){console.error(e);paBlingConDesp();mostra('⛔ '+paEsc(e&&e.message||e)+' — se precisar, use o Relatório de Pagamentos exportado do Bling (contingência).','#c94a2b');}
   finally{PA_BLING_DESP_ATIVO=false;bt.disabled=false;}
 }
 // Total já gravado no Realizado de um mês para um tipo (usado pelo Financeiro › Integração Bling, que roda no iframe)
@@ -726,7 +747,7 @@ async function paImportarPrevia(){
       var motivo=[];if(ne.length)motivo.push(ne.length+' centro(s) não encontrado(s)');if(ot.length)motivo.push(ot.length+' centro(s) de '+(b.tipo==='RECEITAS'?'Despesas':'Receitas')+' nesta aba');
       resumo.push(b.ok?'<div class="pa-pos">✓ <b>'+nomeT+'</b> pronta para importar — '+paBRL(r.total_valor)+'</div>':'<div class="pa-neg">⛔ <b>'+nomeT+'</b> bloqueada: '+motivo.join(' e ')+'. Veja abaixo.</div>');
       var outros={};ot.forEach(function(n){outros[n]=1;});
-      corpo+='<div class="card" style="margin-top:10px;'+(b.ok?'':'border-color:rgba(232,51,74,.45)')+'"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div class="card-title" style="margin:0">'+(b.tipo==='RECEITAS'?'🟢 Receitas':'🔴 Despesas')+' — aba(s): '+paEsc(b.abas.join(', '))+(b.blingDet?' · exportação detalhada BLING ('+b.blingDet.itens+' itens somados por vendedor'+(b.blingDet.descartados?' · '+b.blingDet.descartados+' fora de "Atendido" ignorados':'')+')':b.vendedor?' · layout Vendedor':'')+'</div>'+
+      corpo+='<div class="card" style="margin-top:10px;'+(b.ok?'':'border-color:rgba(232,51,74,.45)')+'"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div class="card-title" style="margin:0">'+(b.tipo==='RECEITAS'?'🟢 Receitas':'🔴 Despesas')+(String(arq.name||'').indexOf('Bling API')===0?' — Fonte: Bling':' — Fonte: planilha · aba(s): '+paEsc(b.abas.join(', ')))+(b.blingDet?' · exportação detalhada BLING ('+b.blingDet.itens+' itens somados por vendedor'+(b.blingDet.descartados?' · '+b.blingDet.descartados+' fora de "Atendido" ignorados':'')+')':b.vendedor?' · layout Vendedor':'')+'</div>'+
         '<button class="btn btn-primary btn-sm" style="margin-left:auto" id="pa-imp-btn-'+i+'" '+(b.ok?'':'disabled title="Corrija os itens em vermelho e pré-visualize de novo"')+' onclick="paImportarConfirmar('+i+')">⬆ Importar '+nomeT+' ('+PA_MESES[mes-1]+')</button></div>'+
         '<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;margin:8px 0 6px"><span>Linhas: <b>'+r.linhas+'</b></span><span>Subtotais ignorados: <b>'+r.subtotais_ignorados+'</b></span><span>Total a gravar: <b>'+paBRL(r.total_valor)+'</b></span></div>'+
         (ne.length?'<div class="pa-neg" style="font-size:12.5px;margin:6px 0">❌ Centros não encontrados ('+ne.length+'): '+ne.map(paEsc).join(' · ')+'<br><span class="pa-mut">Cadastre-os na Tabela Contábil ou crie um apelido, e pré-visualize de novo.</span></div>':'')+

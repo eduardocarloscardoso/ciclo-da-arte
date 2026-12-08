@@ -1556,6 +1556,11 @@ Decisão de Cardoso (08/12/2026): automatizar receitas e despesas, com a planilh
   "Categoria | Valor" em memória e segue pela mesma pré-visualização/gravação do Relatório de Pagamentos.
   Avisos: conta sem categoria (vira "SEM CATEGORIA", que bloqueia) e conta que não está "paga" total.
   Base conferida em nov/2026: 143 contas pagas = R$ 143.065,26, igual ao Realizado gravado pela planilha.
+- **Telas (UX de 08/12/2026)**: nas duas telas o Bling é o caminho principal — mês + **🔗 Buscar no Bling** no topo,
+  com indicador de conexão (ação `status`: "✓ Bling conectado" / "⚠ desconectado — reautorizar"). A planilha fica no
+  botão **📄 Importar por planilha (contingência)**, que abre uma janela (Receitas: modal `mo-up-plan` com a área de
+  arrastar; Despesas: janela `pa-plan-mo` com o arquivo + Pré-visualizar). O título da pré-visualização mostra a
+  **fonte** (Bling ou planilha). Tutorial Informativo reescrito (Bling padrão, planilha contingência, conexão).
 - **Validação nov/2026**: 121 pedidos / 352 linhas iguais à planilha; total API R$ 115.912,72 × planilha
   R$ 115.912,78 — os R$ 0,06 são arredondamento por linha da exportação (Rosembaum 0,01, Duda Beat
   0,01, Shows Gilsons 0,04); a API bate com o total cobrado de cada pedido.

@@ -377,33 +377,23 @@ tr:hover td{background:#faf7f0;}
     <div class="pg" id="pg-upload">
       <div class="row-bt">
         <div><div class="sec-t">1 – Receitas no Período</div>
-        <div class="sec-d">Integração Bling · planilha de vendas do mês → Prestação de Contas, Histórico de Compras e Orçamento Realizado</div></div>
-        <button class="btn sm" onclick="openMo('mo-tut-bling')" title="Tutorial Informativo — planilha BLING e futura Integração API Bling">ℹ️ Tutorial Informativo</button>
+        <div class="sec-d">Integração Bling · pedidos Atendidos do mês → Prestação de Contas, Histórico de Compras e Orçamento Realizado</div></div>
+        <button class="btn sm" onclick="openMo('mo-tut-bling')" title="Tutorial Informativo — Integração Bling">ℹ️ Tutorial Informativo</button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;">
-        <div class="fgr"><label>Mês de Referência *</label><input type="month" id="up-mes" value="" onchange="this.dataset.tocado='1';if(upParsed)upOrcPrevia()"></div>
-        <div class="fgr"><label style="color:var(--muted)">Collab / Canal</label>
-          <div style="font-size:12px;padding:8px 11px;border:2px solid var(--border);background:#f5f0e8;color:var(--muted)">
-            Detectado automaticamente pela planilha
-          </div>
+      <div style="border:2px solid var(--sage);background:#e3f0e8;padding:18px 20px;margin-bottom:12px">
+        <div style="display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap">
+          <div class="fgr" style="margin:0;min-width:200px"><label>Mês de Referência *</label><input type="month" id="up-mes" value="" onchange="this.dataset.tocado='1';if(upParsed)upOrcPrevia()"></div>
+          <button class="btn" id="up-bling-bt" onclick="upBuscarBling()" style="background:var(--sage);color:#fff;border-color:var(--sage);font-size:13px;padding:12px 22px">🔗 Buscar no Bling</button>
+          <span id="up-bling-con" style="font-size:12px;color:var(--muted)">verificando conexão…</span>
         </div>
+        <div style="font-size:12px;margin-top:10px;color:var(--ink)">Busca os pedidos <b>Atendidos</b> do mês direto do Bling. Correções (vendedor, valores) são feitas <b>no Bling</b> — depois é só buscar de novo.</div>
+        <div id="up-bling-st" style="font-size:12px;display:none;margin-top:10px" aria-live="polite"></div>
       </div>
-      <div style="background:#fdf3dc;border:2px solid var(--gold);padding:10px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;font-size:12px">
-        <span>⚠ Se editou Canais de Venda recentemente, clique em Sincronizar antes de importar</span>
-        <button class="btn sm" onclick="syncCollabs()">🔄 Sincronizar Cadastro</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-bottom:6px">
+        <span>⚠ Editou Canais de Venda recentemente? <a href="javascript:void(0)" onclick="syncCollabs()" style="color:var(--ink);font-weight:700">🔄 Sincronizar Cadastro</a> antes de buscar ou importar.</span>
+        <button class="btn sm" onclick="openMo('mo-up-plan')" title="Usar a planilha exportada do Bling quando a busca pela API não estiver disponível">📄 Importar por planilha (contingência)</button>
       </div>
-      <div class="uz" id="dz" onclick="document.getElementById(&#39;fi&#39;).click()" ondragover="doDrag(event)" ondragleave="doDragEnd(event)" ondrop="doDrop(event)">
-        <div class="ui">📂</div>
-        <div class="ut">Arraste o arquivo .xlsx aqui</div>
-        <div class="ud">ou clique para selecionar · Formato padrão Ciclo da Arte</div>
-      </div>
-      <div style="display:flex;align-items:center;gap:14px;margin-top:12px;padding:12px 16px;border:2px solid var(--sage);background:#e3f0e8;flex-wrap:wrap">
-        <button class="btn sm" id="up-bling-bt" onclick="upBuscarBling()" style="background:var(--sage);color:#fff;border-color:var(--sage)">🔗 Buscar no Bling</button>
-        <span style="font-size:12px">Busca direto do Bling os pedidos <b>Atendidos</b> do Mês de Referência, sem planilha. A planilha acima fica como contingência.</span>
-        <div id="up-bling-st" style="width:100%;font-size:12px;display:none" aria-live="polite"></div>
-      </div>
-      <input type="file" id="fi" accept=".xlsx,.xls" style="display:none" onchange="doFile(this.files[0])">
-      <div id="up-prev" style="display:none;margin-top:20px">
+      <div id="up-prev" style="display:none;margin-top:14px">
         <div class="tw">
           <div class="th"><h3 id="prev-title">Pré-visualização</h3></div>
           <div id="prev-tbl" style="padding:16px"></div>
@@ -456,83 +446,70 @@ tr:hover td{background:#faf7f0;}
   </div>
 </div>
 
+<div class="mo" id="mo-up-plan">
+  <div class="mo-box" style="max-width:640px">
+    <div class="mo-h"><h3>📄 Importar por planilha — contingência</h3><button class="mo-x" onclick="closeMo('mo-up-plan')">✕</button></div>
+    <div class="mo-b">
+      <p style="font-size:12px;margin:0 0 12px">Use quando a busca no Bling não estiver disponível (conexão caída, Bling fora do ar) ou para conferir lado a lado. No Bling: <b>Vendas › exportar "Vendas com Cadastro Completo"</b> do mês. O <b>Mês de Referência</b> é o da tela principal.</p>
+      <div class="uz" id="dz" onclick="document.getElementById('fi').click()" ondragover="doDrag(event)" ondragleave="doDragEnd(event)" ondrop="doDrop(event)">
+        <div class="ui">📂</div>
+        <div class="ut">Arraste o arquivo .xls/.xlsx aqui</div>
+        <div class="ud">ou clique para selecionar · exportação de vendas do Bling</div>
+      </div>
+      <input type="file" id="fi" accept=".xlsx,.xls" style="display:none" onchange="window._upFonte='planilha';doFile(this.files[0]);this.value=''">
+      <p style="font-size:11px;color:var(--muted);margin:10px 0 0">A pré-visualização aparece na tela principal, igual à da busca no Bling. Nada é gravado antes de Confirmar Importação.</p>
+    </div>
+  </div>
+</div>
+
 <div class="mo" id="mo-tut-bling">
   <div class="mo-box" style="max-width:880px">
-    <div class="mo-h"><h3>ℹ️ Tutorial Informativo — Planilha BLING e Integração API Bling</h3><button class="mo-x" onclick="closeMo('mo-tut-bling')">✕</button></div>
+    <div class="mo-h"><h3>ℹ️ Tutorial Informativo — Integração Bling</h3><button class="mo-x" onclick="closeMo('mo-tut-bling')">✕</button></div>
     <div class="mo-b tut-bling">
-      <p class="tb-mut">Registro de 29/10/2026 (Cardoso + Claude). Atualizar este tutorial a cada etapa da integração.</p>
+      <p class="tb-mut">Atualizado em 08/12/2026: receitas e despesas vêm direto do Bling (API); a planilha fica como contingência.</p>
 
-      <h4>1. O que este submódulo faz hoje</h4>
+      <h4>1. Como atualizar o mês (caminho padrão)</h4>
       <ul>
-        <li>Importa o <b>Relatório de Vendas do BLING detalhado por produto</b> (Excel). Cada bloco começa por uma linha de <b>Vendedor</b> (= collab/canal, ex.: "Vendas sem vendedor") seguida dos produtos vendidos. Colunas: Produto, Código, Localização, Qtde, Qtde faturada, Preço Médio, Valor, Valor faturado, Frete, Desconto, Outras despesas, <b>Total Venda</b>.</li>
-        <li>Com ela o sistema monta a <b>Prestação de Contas</b> do mês de cada collab/canal (Total Pago pelo Cliente, Imposto, Desc. Operacional, Royalties, Base Comissão, Comissão — com os % de cada canal) e grava cada item no <b>Histórico de Compras</b>, ligado à prestação de origem.</li>
-        <li>Antes de importar: escolha o <b>Mês de Referência</b>; se editou Canais de Venda recentemente, clique em <b>Sincronizar Cadastro</b>.</li>
+        <li><b>Receitas</b> — Financeiro › Integração Bling › <b>1 – Receitas no Período</b>: escolha o Mês de Referência › <b>🔗 Buscar no Bling</b> › confira a pré-visualização › <b>Confirmar Importação</b>.</li>
+        <li><b>Despesas</b> — <b>2 – Despesas no Período</b>: escolha ano e mês › <b>🔗 Buscar no Bling</b> › confira › <b>Importar Despesas</b>.</li>
+        <li>Nada é gravado antes de confirmar. A busca leva de 1 a 2 minutos (o Bling limita 3 consultas por segundo) — não feche a tela.</li>
+        <li>Se editou Canais de Venda, clique em <b>Sincronizar Cadastro</b> antes.</li>
       </ul>
 
-      <h4>2. Relatórios do BLING usados no ecossistema</h4>
-      <table class="tb-t"><thead><tr><th>Relatório BLING</th><th>Onde é importado</th><th>Para onde vai</th></tr></thead><tbody>
-        <tr><td>Relatório de Vendas — por produto</td><td>Financeiro › Integração Bling › 1 – Receitas no Período (esta tela)</td><td>Prestação de Contas + Histórico de Compras + Receita do Orçamento Realizado (caixa "Atualizar também…")</td></tr>
-        <tr><td>Relatório de Vendas — total por vendedor (colunas "Vendedor" e "Total Venda")</td><td>Desde 07/12/2026: a mesma planilha da linha acima (Financeiro › 1 – Receitas no Período). A importação no Realizado foi retirada.</td><td>Realizado mensal por centro de custo (canal → centro)</td></tr>
-        <tr><td>Relatório de Pagamentos (1ª coluna = categoria/centro; 2ª = valor)</td><td>Financeiro › Integração Bling › 2 – Despesas no Período</td><td>Realizado mensal por centro de custo</td></tr>
+      <h4>2. O que cada busca traz e para onde vai</h4>
+      <table class="tb-t"><thead><tr><th>Tela</th><th>O que vem do Bling</th><th>Para onde vai</th></tr></thead><tbody>
+        <tr><td>1 – Receitas</td><td>Pedidos de venda <b>Atendidos</b> com data no mês, item a item, com o cadastro do cliente</td><td>Prestação de Contas (por canal/vendedor) + Histórico de Compras + Receita do Orçamento Realizado</td></tr>
+        <tr><td>2 – Despesas</td><td>Contas a pagar com <b>data de pagamento</b> no mês, somadas pela <b>categoria</b> (= centro de custo)</td><td>Despesas do Orçamento Realizado</td></tr>
       </tbody></table>
+
+      <h4>3. Regras</h4>
       <ul>
-        <li>As linhas 1 e 2 vêm do <b>mesmo relatório de vendas</b>: a soma das prestações do mês deve bater com a Receita do Orçamento Realizado.</li>
-        <li>Orçamento Realizado: cada aba substitui o mês inteiro daquela conta; nas despesas do BLING o Tipo deve ser <b>Despesas</b> (a aba vem como "Worksheet"); cabeçalhos "Despesas …" e a linha "Total" são ignorados. Depois de importar despesas, refazer o <b>rateio do Uber</b> (R$ 500/mês de Eventos Uber → Produção - Transporte).</li>
-        <li>29/10/2026: corrigido o importador do Realizado — centro de despesa com o mesmo nome da subconta ("Aluguel - Espaços em Lojas") deixou de ser descartado como cabeçalho.</li>
+        <li><b>Correções são feitas no Bling</b> (vendedor do pedido, categoria da conta, valores). Ajuste feito só numa planilha não aparece na busca seguinte.</li>
+        <li><b>Desconto</b> = (Qtde × Preço unitário + Frete) − Total do pedido — vale o total cobrado do cliente.</li>
+        <li><b>Vendedor</b> do pedido = canal da prestação = centro de receita. <b>Categoria</b> da conta = centro de despesa (ou apelido na Tabela Contábil). Nome não encontrado bloqueia a gravação no Realizado.</li>
+        <li>Cada gravação no Realizado <b>substitui o mês inteiro</b> daquela conta (receitas ou despesas).</li>
+        <li>A planilha de vendas do Bling arredonda o rateio linha a linha e pode passar alguns centavos do total do pedido (nov/2026: R$ 0,06); a API fecha no centavo.</li>
       </ul>
 
-      <h4>3. Importações por Excel no ecossistema (levantamento 29/10/2026)</h4>
-      <table class="tb-t"><thead><tr><th>Módulo › tela</th><th>Planilha</th><th>Origem</th><th>Destino na centralização</th></tr></thead><tbody>
-        <tr><td>Financeiro › Integração Bling › 1 – Receitas no Período (antes "Importar Planilha Bling")</td><td>Vendas por produto</td><td>BLING</td><td>Vai para a Integração API Bling (tela 3)</td></tr>
-        <tr><td>Planejamento Anual › Orçamento › Realizado › Importar</td><td>Vendas por vendedor · Pagamentos</td><td>BLING</td><td>Vai para a Integração API Bling (telas 1 e 2)</td></tr>
-        <tr><td>Planejamento Anual › Orçamento › Previsto › Importar</td><td>Previsto do ano + Realizado do ano anterior (layout Manus)</td><td>Planilha própria</td><td>Fica onde está</td></tr>
-        <tr><td>Painel › Ações › Importar Excel</td><td>Tarefas do plano de ação</td><td>Planilha própria</td><td>Fica onde está</td></tr>
-      </tbody></table>
-      <p class="tb-mut">Backups (JSON), PDFs de cardápio e Word dos tutoriais não são importações de Excel. Estoque, Comercial e Marketing não importam Excel.</p>
-
-      <h4>4. Projeto aprovado: "Integração API Bling"</h4>
+      <h4>4. Contingência: planilha</h4>
       <ul>
-        <li>Este submódulo será <b>renomeado para Integração API Bling</b> e centralizará todas as operações com o BLING, em 3 telas:
-          <ol>
-            <li><b>Receitas no Período</b> — totais por vendedor/canal → Orçamento Realizado.</li>
-            <li><b>Despesas no Período</b> — totais por categoria → Orçamento Realizado.</li>
-            <li><b>Receitas no Período / Histórico de Compras</b> — detalhe por produto → Prestação de Contas + Histórico de Compras (a tela de hoje).</li>
-          </ol></li>
-        <li>Cada tela terá <b>API (principal)</b> e <b>Excel (contingência)</b>, com a mesma pré-visualização e as mesmas regras de hoje (apelidos, vínculos canal → centro, gravação só após confirmar).</li>
-        <li>1 e 3 usam a mesma consulta ao BLING; o sistema confere uma contra a outra.</li>
-        <li>Permissões: telas 1 e 2 gravam no Planejamento Anual (regra de escrita de lá — administrador); tela 3 mantém a permissão atual do Financeiro.</li>
-        <li>O botão Importar do Orçamento Realizado passará a abrir este submódulo (um só caminho).</li>
-        <li>Rateio do Uber aplicado automaticamente a cada atualização de despesas; coluna Origem passa a mostrar "Bling".</li>
-        <li><b>Provisão automática</b> (decisão de 29/10/2026): provisão = compromisso já assumido e ainda não pago. Com a API, a <b>Provisão Prevista de despesas</b> passa a ser as <b>contas a pagar em aberto</b> no BLING (por categoria → centro) e a de <b>receitas</b>, as <b>contas a receber em aberto</b>. Ao pagar/receber, o valor sai da provisão e entra no Realizado — sem relançar provisões no fechamento e sem contar duas vezes. Impostos e comissões calculados, que não viram conta no BLING antes do vencimento, continuam manuais. Na tela Orçamento › Provisões os botões ⚡ Auto passaram a se chamar <b>⚡ Bling</b> como lembrete (hoje ainda gravam Previsto − Realizado).</li>
+        <li>Botão <b>📄 Importar por planilha (contingência)</b> em cada tela. Receitas: exportação "Vendas com Cadastro Completo". Despesas: Relatório de Pagamentos (1ª coluna = categoria, 2ª = valor).</li>
+        <li>Mesma pré-visualização e mesmas regras; o título mostra a <b>fonte</b> (Bling ou planilha).</li>
+        <li>No fechamento de dezembro/2026 os dois caminhos são rodados em paralelo para conferência final.</li>
       </ul>
 
-      <h4>5. Dados da API a criar no BLING (API v3)</h4>
-      <p><b>Cadastro do aplicativo</b> (uma vez, usuário administrador do BLING) — passo a passo completo no documento Word "Integracao-BLING-API-Ciclo-da-Arte.docx" (29/10/2026):</p>
+      <h4>5. Conexão</h4>
       <ul>
-        <li>Caminho: <b>Central de Extensões › Área do Integrador › Criar aplicativo</b>, uso privado/próprio (não publicado na loja).</li>
-        <li>Nome: <b>Ciclo da Arte — Planejamento Anual</b>. Descrição: leitura de pedidos de venda e contas pagas; somente consulta.</li>
-        <li>Link de redirecionamento (callback): <code>https://gsizoiwefejsllgtsard.supabase.co/functions/v1/bling-oauth</code></li>
-        <li>Escopos (somente leitura): <b>Pedidos de Venda, Vendedores, Contas a Pagar, Contas a Receber, Borderôs, Categorias de receitas e despesas</b>; opcional: Contatos. (Contas a Receber passou a ser necessário para a provisão de receitas.) <span class="tb-warn">Alterar escopos depois revoga o acesso — marcar todos de uma vez.</span></li>
-        <li>Credenciais: <b>Client ID</b> e <b>Client Secret</b> — gravar no Supabase › Edge Functions › Secrets como <code>BLING_CLIENT_ID</code> e <code>BLING_CLIENT_SECRET</code>. Nunca enviar o Secret por e-mail ou mensagem; se vazar, gerar outro.</li>
-      </ul>
-      <p><b>Funcionamento técnico</b></p>
-      <ul>
-        <li>OAuth2: autorização em <code>www.bling.com.br/Api/v3/oauth/authorize</code>; troca e renovação em <code>api.bling.com.br/Api/v3/oauth/token</code>. O código de autorização vale ~1 minuto e é de uso único; o token de acesso dura ~6 horas; a renovação vale 30 dias e é prorrogada a cada uso.</li>
-        <li>Consultas previstas (base <code>api.bling.com.br/Api/v3</code>): <code>/pedidos/vendas</code> (receitas), <code>/vendedores</code>, <code>/contas/pagar</code> e <code>/borderos</code> (despesas pagas; contas em aberto = provisão), <code>/contas/receber</code> (em aberto = provisão de receitas), <code>/categorias/receitas-despesas</code> (ligar categoria → centro pelo código). Confirmar na documentação oficial (developer.bling.com.br) ao implementar.</li>
-        <li>Limites: 3 consultas/segundo e 120 mil/dia. O BLING <b>não tem ambiente de testes</b> — a integração é <b>somente leitura</b>.</li>
-        <li>Conciliação com os relatórios: excluir pedidos cancelados, usar data de pagamento (não vencimento), tratar devoluções. A planilha só sai de uso depois que os totais baterem.</li>
+        <li>Aplicativo privado "Ciclo Arte – Sistema de Gestão" no Bling, autorizado com o usuário de consulta <b>CLAUDE CONSULTA</b> — <b>somente leitura</b>: o sistema nunca altera nada no Bling.</li>
+        <li>O indicador ao lado do botão mostra se a conexão está ativa. A autorização se renova sozinha a cada uso; se ficar mais de 30 dias sem uso ou o aplicativo for alterado no Bling, aparece "reautorizar" — peça ao Claude um novo link de autorização (entrar no Bling com o usuário de consulta e clicar em Autorizar).</li>
+        <li>Quem pode buscar: administrador ou usuário com o Financeiro liberado. Gravar no Realizado exige permissão de escrita no Planejamento Anual.</li>
       </ul>
 
-      <h4>6. Etapas</h4>
-      <table class="tb-t"><thead><tr><th>#</th><th>Etapa</th><th>Quem</th><th>Situação</th></tr></thead><tbody>
-        <tr><td>1</td><td>Cadastrar o aplicativo no BLING e gravar as credenciais no Supabase</td><td>Cardoso</td><td>Pendente</td></tr>
-        <tr><td>2</td><td>Reorganizar este submódulo nas 3 telas (ainda com Excel) e trazer a importação do Realizado para cá</td><td>Claude</td><td>Aguardando aprovação da prévia</td></tr>
-        <tr><td>3</td><td>Função de conexão + botão "Conectar ao BLING" (autorização)</td><td>Claude + Cardoso</td><td>Após etapa 1</td></tr>
-        <tr><td>4</td><td>Tela de teste: totais da API lado a lado com o realizado (sem gravar)</td><td>Claude</td><td>—</td></tr>
-        <tr><td>5</td><td>Validação no fechamento de outubro (03/11/2026): planilha × API, centro a centro</td><td>Claude + Cardoso</td><td>—</td></tr>
-        <tr><td>6</td><td>Ativar API nas 3 telas; Excel fica como contingência; opcional: atualização diária</td><td>Claude</td><td>Após aprovação</td></tr>
-        <tr><td>7</td><td>Provisão automática: contas a pagar/receber em aberto no BLING → Provisão Prevista (botões ⚡ Bling)</td><td>Claude</td><td>Após etapa 6</td></tr>
-      </tbody></table>
+      <h4>6. Próximos passos</h4>
+      <ul>
+        <li>Dez/2026: fechamento em paralelo (API × planilha) e conferência de alguns pedidos no Histórico de Compras.</li>
+        <li>Futuro (decisão de 29/10/2026): <b>Provisão automática</b> — contas a pagar/receber em aberto no Bling → Provisão Prevista; rateio do Uber automático após importar despesas.</li>
+      </ul>
     </div>
   </div>
 </div>
@@ -997,6 +974,7 @@ function go(p){
   // Reset prest views
   if(p==='prest'){document.getElementById('pv-list').style.display='block';document.getElementById('pv-detail').style.display='none';}
   render(p);
+  if(p==='upload')upBlingCon();
 }
 function render(p){
   if(p==='prest'){fillFiltrosPrest();rPrestList();}
@@ -1850,7 +1828,7 @@ function syncCollabs(){
 
 function doDrag(e){e.preventDefault();document.getElementById('dz').classList.add('drag');}
 function doDragEnd(e){document.getElementById('dz').classList.remove('drag');}
-function doDrop(e){e.preventDefault();document.getElementById('dz').classList.remove('drag');doFile(e.dataTransfer.files[0]);}
+function doDrop(e){e.preventDefault();document.getElementById('dz').classList.remove('drag');window._upFonte='planilha';doFile(e.dataTransfer.files[0]);}
 
 function toNum(v){
   if(v==null||v===''||v==='-'||v==='nan')return 0;
@@ -2146,7 +2124,9 @@ function doFile(f){
       </div>`;
 
       document.getElementById('up-prev').style.display='block';
-      document.getElementById('prev-title').textContent='Pré-visualização: '+f.name;
+      const _fonte=window._upFonte==='bling'?'Fonte: Bling':'Fonte: planilha · '+f.name;window._upFonte=null;
+      document.getElementById('prev-title').textContent='Pré-visualização · '+_fonte;
+      closeMo('mo-up-plan');
       document.getElementById('prev-tbl').innerHTML=html+'<div id="up-orc" style="margin-top:14px"></div>';
       upOrcPrevia();
     }catch(err){
@@ -2194,10 +2174,20 @@ async function upBuscarBling(){
     mostra('✔ Bling '+ref+': <b>'+npd+' pedidos</b> · '+linhas.length+' itens. Confira a pré-visualização abaixo e clique em Confirmar Importação.'+
       (avisos.length?'<div style="color:var(--rust);margin-top:6px">⚠ '+avisos.length+' aviso(s) do Bling:<br>'+avisos.map(esc).join('<br>')+'</div>':''),
       'var(--ink)');
-    doFile(f);
+    window._upFonte='bling';doFile(f);upBlingCon(true);
   }catch(e){
-    console.error(e);mostra('⛔ '+esc(e&&e.message||e)+' — se precisar, use a planilha exportada do Bling (contingência).','var(--rust)');
+    upBlingCon();console.error(e);mostra('⛔ '+esc(e&&e.message||e)+' — se precisar, use a planilha exportada do Bling (contingência).','var(--rust)');
   }finally{UP_BLING_ATIVO=false;bt.disabled=false;bt.style.opacity='';}
+}
+
+// Indicador de conexão com o Bling (ao abrir a tela e depois de cada busca)
+async function upBlingCon(ok){
+  const el=document.getElementById('up-bling-con'),P=window.parent;if(!el)return;
+  if(ok===true){el.innerHTML='<span style="color:var(--sage);font-weight:700">✓ Bling conectado</span>';return;}
+  if(!P||P===window||typeof P.paBlingApi!=='function'){el.textContent='abra pelo sistema para usar o Bling';return;}
+  try{const r=await P.paBlingApi({acao:'status'});
+    el.innerHTML=r&&r.conectado?'<span style="color:var(--sage);font-weight:700">✓ Bling conectado</span>':'<span style="color:var(--rust);font-weight:700">⚠ Bling desconectado — é preciso reautorizar (veja o Tutorial). Use a planilha (contingência).</span>';
+  }catch(e){el.innerHTML='<span style="color:var(--rust);font-weight:700">⚠ '+String(e&&e.message||e).replace(/</g,'&lt;')+'</span>';}
 }
 
 // ── Gravação do Histórico com progresso e proteção (01/11/2026) ─────────────
