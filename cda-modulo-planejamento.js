@@ -579,9 +579,52 @@ async function montarImportacaoRealizadoFin(containerId,opts){
     '<div class="pa-filtros"><label>Ano<input type="number" id="pa-imp-ano" value="'+anoDef+'" style="width:100px"></label><label>Mês<select id="pa-imp-mes">'+mesOpts+'</select></label>'+
     '<input type="hidden" id="pa-imp-tipo" value="'+tipo+'">'+
     '<label>Arquivo<input type="file" id="pa-imp-arq" accept=".xls,.xlsx" onchange="paImport=null;document.getElementById(\'pa-imp-res\').innerHTML=\'\';document.getElementById(\'pa-imp-fim\').innerHTML=\'\'"></label>'+
-    '<button class="btn btn-primary btn-sm" style="align-self:flex-end" onclick="document.getElementById(\'pa-imp-fim\').innerHTML=\'\';paImportarPrevia()">🔍 Pré-visualizar</button></div></div>'+
+    '<button class="btn btn-primary btn-sm" style="align-self:flex-end" onclick="document.getElementById(\'pa-imp-fim\').innerHTML=\'\';paImportarPrevia()">🔍 Pré-visualizar</button></div>'+
+    (tipo==='DESPESAS'?'<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border:1px solid rgba(74,124,89,.5);background:rgba(74,124,89,.08)">'+
+      '<button class="btn btn-primary btn-sm" id="pa-bling-bt" onclick="paDespBuscarBling()">🔗 Buscar no Bling</button>'+
+      '<span class="pa-mut" style="font-size:12.5px">Busca direto do Bling as contas <b>pagas</b> no mês escolhido (categoria = centro de custo), sem planilha. O arquivo acima fica como contingência.</span>'+
+      '<div id="pa-bling-st" style="width:100%;font-size:12.5px;display:none" aria-live="polite"></div></div>':'')+
+    '</div>'+
     '<div id="pa-imp-res" aria-live="polite"></div><div id="pa-imp-fim" style="margin-top:10px" aria-live="polite"></div>';
   el.innerHTML=html;
+}
+// Financeiro › 2 – Despesas no Período › Buscar no Bling (08/12/2026): contas a pagar com pagamento no mês, somadas pela
+// categoria do Bling (= centro de custo, como no Relatório de Pagamentos). Monta a planilha em memória e segue pelo
+// mesmo caminho do arquivo (paImportarPrevia → cda_pa_importar_mes), com a mesma validação de centros.
+var PA_BLING_DESP_ATIVO=false;
+async function paDespBuscarBling(){
+  if(PA_BLING_DESP_ATIVO)return;
+  var st=document.getElementById('pa-bling-st'),bt=document.getElementById('pa-bling-bt');
+  var mostra=function(h,cor){st.style.display='block';st.style.color=cor||'';st.innerHTML=h;};
+  var ano=+document.getElementById('pa-imp-ano').value,mes=+document.getElementById('pa-imp-mes').value;
+  if(!ano||!mes){showToast('Escolha ano e mês','info');return;}
+  var ref=String(mes).padStart(2,'0')+'/'+ano;
+  PA_BLING_DESP_ATIVO=true;bt.disabled=true;
+  document.getElementById('pa-imp-res').innerHTML='';document.getElementById('pa-imp-fim').innerHTML='';paImport=null;
+  try{
+    mostra('⏳ Consultando as contas pagas em '+ref+' no Bling…');
+    var r=await paBlingApi({acao:'contas_pagas_ids',ano:ano,mes:mes});
+    var lista=(r&&r.contas)||[];
+    if(!lista.length){mostra('Nenhuma conta paga no Bling em '+ref+'.','var(--neg, #c94a2b)');return;}
+    var LOTE=50,contas=[],avisos=[];
+    for(var i=0;i<lista.length;i+=LOTE){
+      mostra('⏳ Lendo as categorias no Bling: '+Math.min(i+LOTE,lista.length)+' de '+lista.length+' contas ('+ref+')… não feche esta tela.');
+      var x=await paBlingApi({acao:'contas_pagas_categorias',ids:lista.slice(i,i+LOTE).map(function(c){return c.id;})});
+      (x.contas||[]).forEach(function(c){contas.push(c);});(x.avisos||[]).forEach(function(a){avisos.push(a);});
+    }
+    var soma={},ordem=[],tot=0;
+    contas.forEach(function(c){if(!(c.categoria in soma)){soma[c.categoria]=0;ordem.push(c.categoria);}soma[c.categoria]+=c.valor;tot+=c.valor;});
+    ordem.sort(function(a,b){return a.localeCompare(b,'pt-BR');});
+    var aoa=[['Categoria','Valor']].concat(ordem.map(function(k){return [k,Math.round(soma[k]*100)/100];}));
+    var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'Worksheet');
+    var buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+    var f=new File([buf],'Bling API — pagamentos '+String(mes).padStart(2,'0')+'-'+ano+'.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    var dt=new DataTransfer();dt.items.add(f);document.getElementById('pa-imp-arq').files=dt.files;
+    mostra('✔ Bling '+ref+': <b>'+contas.length+' contas pagas</b> · '+paBRL(Math.round(tot*100)/100)+' em '+ordem.length+' categorias. Confira a pré-visualização abaixo e importe.'+
+      (avisos.length?'<div style="color:#c94a2b;margin-top:6px">⚠ '+avisos.length+' aviso(s) do Bling:<br>'+avisos.map(paEsc).join('<br>')+'</div>':''));
+    await paImportarPrevia();
+  }catch(e){console.error(e);mostra('⛔ '+paEsc(e&&e.message||e)+' — se precisar, use o Relatório de Pagamentos exportado do Bling (contingência).','#c94a2b');}
+  finally{PA_BLING_DESP_ATIVO=false;bt.disabled=false;}
 }
 // Total já gravado no Realizado de um mês para um tipo (usado pelo Financeiro › Integração Bling, que roda no iframe)
 async function paRealizadoGravadoMes(ano,mes,tipo){

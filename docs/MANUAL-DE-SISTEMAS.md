@@ -1550,6 +1550,12 @@ Decisão de Cardoso (08/12/2026): automatizar receitas e despesas, com a planilh
 - **Tela**: Financeiro › 1 – Receitas no Período › **🔗 Buscar no Bling** (usa o Mês de Referência;
   lotes de 30 pedidos via `paBlingApi` no hub). Monta a planilha em memória e segue pelo mesmo
   `doFile` → pré-visualização → Confirmar Importação (prestações, histórico e Realizado).
+- **Despesas (Etapa 3)**: Financeiro › 2 – Despesas no Período › **🔗 Buscar no Bling** (`paDespBuscarBling`):
+  `contas_pagas_ids` (contas a pagar com data de **pagamento** no mês) + `contas_pagas_categorias` (lotes de 50:
+  categoria de cada conta pela descrição em Categorias Receitas/Despesas). Soma por categoria, monta a planilha
+  "Categoria | Valor" em memória e segue pela mesma pré-visualização/gravação do Relatório de Pagamentos.
+  Avisos: conta sem categoria (vira "SEM CATEGORIA", que bloqueia) e conta que não está "paga" total.
+  Base conferida em nov/2026: 143 contas pagas = R$ 143.065,26, igual ao Realizado gravado pela planilha.
 - **Validação nov/2026**: 121 pedidos / 352 linhas iguais à planilha; total API R$ 115.912,72 × planilha
   R$ 115.912,78 — os R$ 0,06 são arredondamento por linha da exportação (Rosembaum 0,01, Duda Beat
   0,01, Shows Gilsons 0,04); a API bate com o total cobrado de cada pedido.
