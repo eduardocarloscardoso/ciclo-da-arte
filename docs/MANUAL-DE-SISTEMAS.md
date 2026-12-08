@@ -1532,3 +1532,16 @@ Excel — quando a API entrar, muda só a origem dos dados, as telas continuam.
   R$ 115.912,78 (17 centros), Despesas R$ 143.065,26 (45 centros).
 - Outros ajustes: Mês de Referência abre no mês anterior (antes fixo em março/2026); botão fixo
   "Voltar ao Menu" escondido com o Financeiro dentro do hub.
+
+## 18. Prestação de Contas — nomenclatura e desconto pelo Valor total — dez/2026
+
+Decisões de Cardoso (08/12/2026):
+- **Desconto** (importação BLING "Vendas com Cadastro Completo") = (Quantidade × Preço unitário + Frete) −
+  Valor total; a coluna "Desconto proporcional total" é desprezada (o BLING repetia nela desconto já
+  embutido no preço unitário — nov/2026: Luedji e-commerce 847,05 → 618,45).
+- **Total Vendido** = Qtde × Preço · **Total Líquido** = Total Vendido − Desconto (sem frete) ·
+  **Total Pago pelo Cliente** = Total Líquido + Frete (= "Valor total" do BLING; é a Receita do
+  Orçamento Realizado) · **Base Comissão** = Total Pago pelo Cliente − deduções (Frete + Imposto +
+  Operacional + Royalties) — sem imposto/op/royalties, igual ao Total Líquido.
+- O rótulo antigo "Venda Bruta"/"Total Venda Bruta" (resumos, KPIs, PDFs, glossário) passou a
+  "Total Pago pelo Cliente" — só o nome mudou, os valores são os mesmos. Ver também a fórmula da seção 9.
