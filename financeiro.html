@@ -1228,7 +1228,7 @@ function renderizarPeriodoPDF(d){
     +'<div class="kpi"><div class="l">Base Comissão</div><div class="v">'+R(d.totBaseComissao)+'</div></div>'
     +'<div class="kpi"><div class="l">Comissão Devida</div><div class="v">'+R(d.totComDevida)+'</div></div></div>'
     +'<h2>Resumo por Canal de Venda (Mês a Mês)</h2>'
-    +'<table><thead><tr><th>Mês Ref.</th><th>Canal</th><th style="text-align:right">Peças</th><th style="text-align:right">Total Pago pelo Cliente</th><th style="text-align:right">Frete</th><th style="text-align:right">Imposto</th><th style="text-align:right">Base Comissão</th><th style="text-align:right">Comissão Devida Mês</th><th style="text-align:right">Saldo Comissão Mês Anterior</th><th style="text-align:right">Saldo Comissão Mensal</th></tr></thead><tbody>'
+    +'<table><thead><tr><th>Mês Ref.</th><th>Canal</th><th style="text-align:right">Peças</th><th style="text-align:right">Total Pago pelo Cliente<br><span style="font-size:8.5px;font-weight:400;text-transform:none;letter-spacing:0;opacity:.75">(Total Líquido + Frete)</span></th><th style="text-align:right">Frete</th><th style="text-align:right">Imposto</th><th style="text-align:right">Base Comissão</th><th style="text-align:right">Comissão Devida Mês</th><th style="text-align:right">Saldo Comissão Mês Anterior</th><th style="text-align:right">Saldo Comissão Mensal</th></tr></thead><tbody>'
     +linhasHtml
     +'<tr class="tot-row"><td colspan="2">TOTAL PERÍODO</td><td style="text-align:right">'+d.totPecas+'</td><td style="text-align:right">'+R(d.totVendaBruta)+'</td><td style="text-align:right">'+R(d.totFrete)+'</td><td style="text-align:right">'+R(d.totImposto)+'</td><td style="text-align:right">'+R(d.totBaseComissao)+'</td><td style="text-align:right">'+R(d.totComDevida)+'</td><td></td><td></td></tr></tbody></table>'
     +'<h2>Saldo do Período</h2>'
@@ -1320,7 +1320,7 @@ function renderizarAnaliticoPDF(d){
   const mxFin=Math.max.apply(null,finRows.map(function(r){return r[1];}).concat([1]));
   const kpiHtml=''
     +'<div class="kpi"><div class="l">Peças Vendidas</div><div class="v">'+d.totPecas+'</div><div class="s">unidades</div></div>'
-    +'<div class="kpi" style="border-color:#c9a227"><div class="l">Total Pago pelo Cliente</div><div class="v">'+R(d.totVendaBruta)+'</div><div class="s">(Qtde × Preço − Desc.) + Frete</div></div>'
+    +'<div class="kpi" style="border-color:#c9a227"><div class="l">Total Pago pelo Cliente</div><div class="v">'+R(d.totVendaBruta)+'</div><div class="s">(Total Líquido + Frete)</div></div>'
     +'<div class="kpi" style="border-color:#8b6fb3"><div class="l">Total Deduções</div><div class="v">'+R(d.totDeducoes)+'</div><div class="s">frete + imposto + descontos</div></div>'
     +'<div class="kpi"><div class="l">Base Comissão</div><div class="v">'+R(d.totBaseComissao)+'</div><div class="s">Total Pago pelo Cliente − Total Deduções</div></div>'
     +'<div class="kpi" style="border-color:#4a7c59"><div class="l">Comissão Devida (Período)</div><div class="v">'+R(d.totComDevida)+'</div><div class="s">soma dos meses do período</div></div>'
@@ -1374,7 +1374,7 @@ function _montarAnaliticoHtml(x){
     +'<h2>Composição Financeira do Período</h2>'
     +'<div style="border:1px solid #ddd;border-radius:6px;padding:14px">'+x.barra(x.finRows,x.mxFin,true)+'</div>'
     +'<h2>Resumo por Canal de Venda (Período Inteiro)</h2>'
-    +'<table><thead><tr><th>Canal</th><th style="text-align:center">Peças</th><th style="text-align:right">Total Pago pelo Cliente</th><th style="text-align:right">Frete</th><th style="text-align:right">Imposto</th><th style="text-align:right">Desc. Oper.</th><th style="text-align:right">Desc. Royalties</th><th style="text-align:right">Base Comissão</th><th style="text-align:right">Comissão</th></tr></thead><tbody>'
+    +'<table><thead><tr><th>Canal</th><th style="text-align:center">Peças</th><th style="text-align:right">Total Pago pelo Cliente<br><span style="font-size:8.5px;font-weight:400;text-transform:none;letter-spacing:0;opacity:.75">(Total Líquido + Frete)</span></th><th style="text-align:right">Frete</th><th style="text-align:right">Imposto</th><th style="text-align:right">Desc. Oper.</th><th style="text-align:right">Desc. Royalties</th><th style="text-align:right">Base Comissão</th><th style="text-align:right">Comissão</th></tr></thead><tbody>'
     +x.canalHtml
     +'<tr class="tot-row"><td>TOTAL</td><td style="text-align:center">'+d.totPecas+'</td><td style="text-align:right">'+N(d.totVendaBruta)+'</td><td style="text-align:right">'+N(d.totFrete)+'</td><td style="text-align:right">'+N(d.totImposto)+'</td><td style="text-align:right">'+N(d.totOp)+'</td><td style="text-align:right">'+N(d.totCs)+'</td><td style="text-align:right">'+N(d.totBaseComissao)+'</td><td style="text-align:right">'+N(d.totComDevida)+'</td></tr>'
     +'</tbody></table>'
@@ -1461,7 +1461,7 @@ function verPrest(id){
       <div style="margin-top:14px;padding:12px 16px;background:#f5f0e8;border:1px dashed #c0b090;font-size:10px">
         <div style="font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">📖 Glossário de Fórmulas</div>
         <div style="columns:2;column-gap:16px;line-height:1.6;font-size:10px">
-          <div style="break-inside:avoid"><b>Total Pago pelo Cliente</b> = (Qtde × Preço Médio − Desconto) + Frete</div>
+          <div style="break-inside:avoid"><b>Total Pago pelo Cliente</b> = Total Líquido + Frete, onde Total Líquido = Qtde × Preço Médio − Desconto</div>
           <div style="break-inside:avoid"><b>Total Deduções</b> = Frete + Imposto + Desc. Operacional + Desc. Royalties</div>
           <div style="break-inside:avoid"><b>Frete</b> = valor total de frete da nota fiscal por canal</div>
           <div style="break-inside:avoid"><b>Imposto</b> = Total Pago pelo Cliente × % Imposto (canal)</div>
@@ -1475,7 +1475,7 @@ function verPrest(id){
       </div>
       <div class="kpi-g">
       <div class="kpi"><div class="kpi-l">Peças Vendidas</div><div class="kpi-v">${c.qtde}</div><div class="kpi-s">unidades</div></div>
-      <div class="kpi gd"><div class="kpi-l">Total Pago pelo Cliente</div><div class="kpi-v">${R(c.secoes.reduce((s,sec)=>s+sec.base,0))}</div><div class="kpi-s">(Qtde × Preço − Desc.) + Frete</div></div>
+      <div class="kpi gd"><div class="kpi-l">Total Pago pelo Cliente</div><div class="kpi-v">${R(c.secoes.reduce((s,sec)=>s+sec.base,0))}</div><div class="kpi-s">(Total Líquido + Frete)</div></div>
       <div class="kpi vi"><div class="kpi-l">Total Deduções</div><div class="kpi-v">${R(c.totDesc)}</div><div class="kpi-s">frete + imposto + descontos</div></div>
       <div class="kpi"><div class="kpi-l">Base Comissão</div><div class="kpi-v">${R(c.liq)}</div><div class="kpi-s">Total Pago pelo Cliente − Total Deduções</div></div>
       <div class="kpi sa"><div class="kpi-l">Comissão Devida Mês</div><div class="kpi-v">${R(c.com)}</div><div class="kpi-s">${c.secoes?c.secoes.map(s=>s.pct_com+'% s/ líquido').join(' · '):(p.cfg?p.cfg.comissao+'% s/ líquido':'')}</div></div>
@@ -1554,7 +1554,7 @@ function verPrest(id){
             <tr style="background:var(--ink);color:var(--cream)">
               <th style="padding:8px 10px;text-align:left;white-space:nowrap">Canal</th>
               <th style="padding:8px 6px;text-align:center">Peças</th>
-              <th style="padding:8px 6px;text-align:right;white-space:nowrap">Total Pago pelo Cliente</th>
+              <th style="padding:8px 6px;text-align:right;white-space:nowrap">Total Pago pelo Cliente<br><span style="font-size:8.5px;font-weight:400;text-transform:none;letter-spacing:0;opacity:.75">(Total Líquido + Frete)</span></th>
               <th style="padding:8px 6px;text-align:right;color:#f8c96c;white-space:nowrap">Frete</th>
               <th style="padding:8px 6px;text-align:right;color:#f8c96c;white-space:nowrap">Imposto</th>
               <th style="padding:8px 6px;text-align:right;color:#f8c96c;white-space:nowrap">Desc. Oper.</th>
