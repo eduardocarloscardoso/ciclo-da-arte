@@ -530,13 +530,14 @@ async function paOrcBlingBuscar(){
       var x=await paBlingApi({acao:'contas_categorias',abertas:true,ids:lista.slice(i,i+LOTE).map(function(c){return c.id;})});
       (x.contas||[]).forEach(function(c){contas.push(c);});(x.avisos||[]).forEach(function(a){avisos.push(a);});
     }
-    var q=await Promise.all([paCarregarHierarquia(true),sb.get('cda_pa_alias_importacao','select=alias,centro_custo_id'),sb.get('cda_pa_orcamento_previsto','ano=eq.'+ano),paRealizadoAnualMapa(ano-1)]);
-    var h=q[0],alias={},porNome={},prevAtual={},realAnt=q[3];
+    var q=await Promise.all([paCarregarHierarquia(true),sb.get('cda_pa_alias_importacao','select=alias,centro_custo_id'),sb.get('cda_pa_orcamento_previsto','ano=eq.'+ano),paRealizadoAnualMapa(ano-1),paUltimoMes(ano-1)]);
+    var h=q[0],alias={},porNome={},prevAtual={},realAnt=q[3],ultAnt=q[4]||12,fatorAnt=12/ultAnt;
     q[1].forEach(function(a){alias[paNorm(a.alias)]=a.centro_custo_id;});
     h.centros.forEach(function(c){var k=paNorm(c.nome);if(!porNome[k])porNome[k]=c;});
     q[2].forEach(function(p){prevAtual[p.centro_custo_id]=Number(p.valor_previsto)||0;});
+    var semCat=contas.filter(function(c){return c.categoria==='SEM CATEGORIA'||c.categoria==='ERRO AO CONSULTAR CATEGORIA';});
     var porCat={},ordemCat=[];
-    contas.forEach(function(c){if(!(c.categoria in porCat)){porCat[c.categoria]={cat:c.categoria,valor:0,n:0};ordemCat.push(c.categoria);}porCat[c.categoria].valor+=c.valor;porCat[c.categoria].n++;});
+    contas.forEach(function(c){if(c.categoria==='SEM CATEGORIA'||c.categoria==='ERRO AO CONSULTAR CATEGORIA')return;if(!(c.categoria in porCat)){porCat[c.categoria]={cat:c.categoria,valor:0,n:0};ordemCat.push(c.categoria);}porCat[c.categoria].valor+=c.valor;porCat[c.categoria].n++;});
     var soma={},ruins=[],prod=[],totLido=0;
     ordemCat.forEach(function(k){
       var g=porCat[k];totLido+=g.valor;
@@ -548,28 +549,31 @@ async function paOrcBlingBuscar(){
     });
     // alvo: todos os centros de DESPESA fora da Produção (ativos ou com previsto já gravado) — sem conta no Bling vão a 0
     var itens=h.centros.filter(function(c){return c.conta&&c.conta.tipo==='DESPESAS'&&!paOrcEhProducao(c)&&(c.ativo!==false||prevAtual[c.id]||soma[c.id]);})
-      .map(function(c){return {cc:c,novo:paNum(soma[c.id]||0),atual:paNum(prevAtual[c.id]||0),ant:paNum(realAnt[c.id]||0)};})
+      .map(function(c){var an=paNum(realAnt[c.id]||0);return {cc:c,novo:paNum(soma[c.id]||0),atual:paNum(prevAtual[c.id]||0),ant:an,antAn:paNum(an*fatorAnt)};})
       .filter(function(x){return x.novo||x.atual;});
     itens.sort(function(a,b){var sa=a.cc.subconta.nome.localeCompare(b.cc.subconta.nome,'pt-BR');return sa||a.cc.nome.localeCompare(b.cc.nome,'pt-BR');});
     paOrcBling={ano:ano,itens:itens,prevAtual:prevAtual};
-    var tNovo=itens.reduce(function(a,x){return a+x.novo;},0),tAtual=itens.reduce(function(a,x){return a+x.atual;},0),tAnt=itens.reduce(function(a,x){return a+x.ant;},0);
+    var tNovo=itens.reduce(function(a,x){return a+x.novo;},0),tAtual=itens.reduce(function(a,x){return a+x.atual;},0),tAnt=itens.reduce(function(a,x){return a+x.ant;},0),tAntAn=itens.reduce(function(a,x){return a+x.antAn;},0);
+    var tSem=semCat.reduce(function(a,c){return a+c.valor;},0);
+    var pct=function(n,b){return b?((n-b)/b*100).toLocaleString('pt-BR',{maximumFractionDigits:1,minimumFractionDigits:1})+'%':'—';};
+    var rotAnt=ultAnt===12?'Realizado '+(ano-1):'Realizado '+(ano-1)+' (jan–'+PA_MESES[ultAnt-1].slice(0,3).toLowerCase()+')';
     var tProd=prod.reduce(function(a,x){return a+x.valor;},0),tRuim=ruins.reduce(function(a,x){return a+x.valor;},0);
     var sub='',html='';
     itens.forEach(function(x){
-      if(x.cc.subconta.nome!==sub){sub=x.cc.subconta.nome;html+='<tr><td colspan="6" style="text-align:left;font-weight:700;background:rgba(255,255,255,.04)">'+paEsc(sub)+'</td></tr>';}
-      var dif=x.novo-x.atual,st=!x.novo?'<span class="pa-badge err">vai a zero</span>':(!x.atual?'<span class="pa-badge ok">novo</span>':(Math.abs(dif)<0.01?'<span class="pa-badge ok">igual</span>':'<span class="pa-badge ok">altera</span>'));
-      html+='<tr><td style="text-align:left;font-family:var(--ff-b)">'+paEsc(x.cc.nome)+'</td><td>'+paBRL(x.ant)+'</td><td>'+paBRL(x.atual)+'</td><td><b>'+paBRL(x.novo)+'</b></td><td>'+paBRL(dif)+'</td><td>'+st+'</td></tr>';
+      if(x.cc.subconta.nome!==sub){sub=x.cc.subconta.nome;html+='<tr><td colspan="8" style="text-align:left;font-weight:700;background:rgba(255,255,255,.04)">'+paEsc(sub)+'</td></tr>';}
+      var dif=x.novo-x.antAn,st=!x.novo?'<span class="pa-badge err">vai a zero</span>':(!x.atual?'<span class="pa-badge ok">novo</span>':(Math.abs(dif)<0.01?'<span class="pa-badge ok">igual</span>':'<span class="pa-badge ok">altera</span>'));
+      html+='<tr><td style="text-align:left;font-family:var(--ff-b)">'+paEsc(x.cc.nome)+'</td><td>'+paBRL(x.ant)+'</td><td>'+paBRL(x.antAn)+'</td><td>'+paBRL(x.atual)+'</td><td><b>'+paBRL(x.novo)+'</b></td><td class="'+(dif>0.005?'pa-neg':'')+'">'+paBRL(dif)+'</td><td>'+pct(x.novo,x.antAn)+'</td><td>'+st+'</td></tr>';
     });
     res.innerHTML='<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;margin:6px 0">'+
         '<span>Contas lidas: <b>'+contas.length+'</b> · '+paBRL(totLido)+'</span><span>Previsto despesas a gravar: <b>'+paBRL(tNovo)+'</b> ('+paBRL(tNovo/12)+'/mês)</span>'+
-        '<span>Previsto atual: '+paBRL(tAtual)+'</span><span>Realizado '+(ano-1)+': '+paBRL(tAnt)+'</span></div>'+
+        '<span>Previsto atual: '+paBRL(tAtual)+'</span><span>'+rotAnt+': '+paBRL(tAnt)+' · anualizado '+paBRL(tAntAn)+'</span></div>'+(semCat.length?'<div class="pa-neg" style="font-size:12.5px;margin:6px 0"><b>⛔ '+semCat.length+' conta(s) sem categoria no Bling ('+paBRL(tSem)+') — a gravação fica bloqueada.</b> Categorize cada uma no Bling e clique em Buscar de novo.'+'<div class="pa-prev" style="max-height:200px;margin-top:6px"><table class="pa-tbl"><thead><tr><th>Vencimento</th><th style="text-align:left">Fornecedor</th><th style="text-align:left">Histórico</th><th>Valor</th><th>Nº no Bling</th></tr></thead><tbody>'+semCat.slice().sort(function(a,b){return String(a.vencimento).localeCompare(String(b.vencimento));}).map(function(c){var v=String(c.vencimento||'').slice(0,10).split('-');return '<tr><td>'+(v.length===3?v[2]+'/'+v[1]+'/'+v[0]:'')+'</td><td style="text-align:left">'+paEsc(c.fornecedor||(c.contatoId?'contato '+c.contatoId:''))+'</td><td style="text-align:left">'+paEsc(c.historico||'')+(c.categoria!=='SEM CATEGORIA'?' <i>(erro ao consultar a categoria)</i>':'')+'</td><td>'+paBRL(c.valor)+'</td><td>'+c.id+'</td></tr>';}).join('')+'</tbody></table></div></div>':'')+
       (prod.length?'<div class="pa-info" style="font-size:12.5px;margin:4px 0">Fora do orçamento — <b>Produção</b> ('+paBRL(tProd)+'): '+prod.map(function(p){return paEsc(p.cat)+' '+paBRL(p.valor);}).join(' · ')+'</div>':'')+
       (ruins.length?'<div class="pa-neg" style="font-size:12.5px;margin:4px 0 8px">⚠ Não serão gravadas ('+paBRL(tRuim)+'): '+ruins.map(function(r){return '<b>'+paEsc(r.cat)+'</b> '+paBRL(r.valor)+' ('+r.motivo+')';}).join(' · ')+'<br><span class="pa-mut">Ajuste a categoria no Bling ou crie um apelido na Tabela Contábil e busque de novo.</span></div>':'')+
       (avisos.length?'<details style="font-size:12px;margin:4px 0 8px;color:#c94a2b"><summary>⚠ '+avisos.length+' aviso(s) do Bling</summary>'+avisos.map(paEsc).join('<br>')+'</details>':'')+
-      '<div class="pa-prev"><table class="pa-tbl"><thead><tr><th style="text-align:left">Centro de custo</th><th>Realizado '+(ano-1)+'</th><th>Previsto atual</th><th>Previsto Bling</th><th>Diferença</th><th>Status</th></tr></thead><tbody>'+html+
-      '<tr class="total"><td>Total despesas (exceto Produção)</td><td>'+paBRL(tAnt)+'</td><td>'+paBRL(tAtual)+'</td><td>'+paBRL(tNovo)+'</td><td>'+paBRL(tNovo-tAtual)+'</td><td></td></tr></tbody></table></div>'+
-      '<p class="pa-mut" style="font-size:12px;margin-top:8px">Ao gravar, o Previsto atual de '+ano+' é copiado para o histórico antes de ser substituído. Centros de despesa sem conta em aberto no Bling ficam com previsto zero.</p>';
-    ok.disabled=!itens.length;
+      '<div class="pa-prev"><table class="pa-tbl"><thead><tr><th style="text-align:left">Centro de custo</th><th>'+rotAnt+'</th><th>Realizado '+(ano-1)+' anualizado</th><th>Previsto atual</th><th>Previsto Bling</th><th>Dif. × anualizado</th><th>Dif. %</th><th>Status</th></tr></thead><tbody>'+html+
+      '<tr class="total"><td>Total despesas (exceto Produção)</td><td>'+paBRL(tAnt)+'</td><td>'+paBRL(tAntAn)+'</td><td>'+paBRL(tAtual)+'</td><td>'+paBRL(tNovo)+'</td><td>'+paBRL(tNovo-tAntAn)+'</td><td>'+pct(tNovo,tAntAn)+'</td><td></td></tr></tbody></table></div>'+
+      '<p class="pa-mut" style="font-size:12px;margin-top:8px">Anualizado = '+rotAnt+' ÷ '+ultAnt+' × 12. Status compara com o Previsto atual. Ao gravar, o Previsto atual de '+ano+' é copiado para o histórico antes de ser substituído. Centros de despesa sem conta em aberto no Bling ficam com previsto zero.</p>';
+    ok.disabled=!itens.length||semCat.length>0;
   }catch(e){console.error(e);mostra('⛔ '+paEsc(e&&e.message||e),'#c94a2b');}
   finally{bt.disabled=false;}
 }
@@ -3015,7 +3019,7 @@ var PA_TUT={
   ['Realizado ano anterior?','Filtro Sim/Não na barra de filtros. Ao abrir a tela fica em Não: a coluna e o cartão Realizado do ano anterior ficam ocultos para a tela ficar mais limpa. Escolha Sim para ver (e editar) o realizado do ano anterior.'],
   ['Realizado ano anterior','Realizado do ano anterior (visível com o filtro em Sim). Quando vem dos lançamentos mensais, é editado no Orçamento Realizado; senão, é o valor anual legado (editável aqui).'],
   ['Previsto ano','Orçamento do ano. ✏️ Campos com borda dourada são editáveis — digite e tecle Enter. Também pode ser carregado pelo ⬆ Importar Excel.'],
-  ['🔗 Buscar no Bling','Lê no Bling as contas a pagar em aberto com vencimento no ano, soma por categoria (= centro de custo) e mostra a prévia do Previsto anual das despesas. Ficam de fora a Produção (Varejo e Atacado), que sai da receita, e as receitas. Ao gravar, o previsto anterior vai para o histórico e os centros de despesa sem conta no Bling ficam com zero. Pode repetir sempre que ajustar os títulos no Bling.'],
+  ['🔗 Buscar no Bling','Lê no Bling as contas a pagar em aberto com vencimento no ano, soma por categoria (= centro de custo) e mostra a prévia do Previsto anual das despesas. Ficam de fora a Produção (Varejo e Atacado), que sai da receita, e as receitas. Ao gravar, o previsto anterior vai para o histórico e os centros de despesa sem conta no Bling ficam com zero. Contas sem categoria no Bling bloqueiam a gravação e aparecem listadas para correção. A diferença compara o Previsto Bling com o realizado do ano anterior anualizado (até o último mês lançado ÷ meses × 12). Pode repetir sempre que ajustar os títulos no Bling.'],
   ['Previsto Mês','Previsto do ano dividido por 12.','Previsto ano ÷ 12'],
   ['Realizado ano','Soma dos meses já lançados no ano. Clique no valor para abrir o detalhe mês a mês.','Soma de jan até o último mês realizado'],
   ['Saldo Total sem Provisão','Quanto do previsto ainda não foi realizado.','Previsto − Realizado'],
