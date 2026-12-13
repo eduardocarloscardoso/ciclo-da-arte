@@ -776,8 +776,8 @@ async function _paTokenAtual(forcar){
   }catch(e){console.warn('renovação de sessão',e);}
   return sb.headers.Authorization;
 }
-// Função do Bling chamada pelo sistema (PREVIEW: bling-api-preview; ao publicar volta para bling-api)
-var PA_BLING_FN='bling-api-preview';
+// Função do Bling chamada pelo sistema (bling-api; no Preview de uma mudança, apontar para bling-api-preview)
+var PA_BLING_FN='bling-api';
 async function paBlingApi(body){
   var post=async function(forcar){
     var auth=await _paTokenAtual(forcar);

@@ -1570,6 +1570,30 @@ Decisão de Cardoso (08/12/2026): automatizar receitas e despesas, com a planilh
   R$ 115.912,78 — os R$ 0,06 são arredondamento por linha da exportação (Rosembaum 0,01, Duda Beat
   0,01, Shows Gilsons 0,04); a API bate com o total cobrado de cada pedido.
 
+### 17.2 Orçamento Previsto lido do Bling — 13/12/2026
+
+Decisão de Cardoso (13/12/2026): as previsões de despesas do ano seguinte são lançadas no Bling como contas a pagar
+(fixas e variáveis, **exceto Produção**) e o sistema lê dali o Orçamento Previsto. Ele ajusta os títulos no Bling ao longo
+do ano e pode ler de novo quando quiser (sem congelamento por ora; revisões registradas ficam para depois).
+
+- **Tela**: Planejamento Anual › Orçamento › Previsto › **🔗 Buscar no Bling** (`paOrcBlingAbrir` / `paOrcBlingBuscar` /
+  `paOrcBlingConfirmar` em `cda-modulo-planejamento.js`), usando o ano escolhido na tela.
+- **Função `bling-api`** (novas ações): `contas_abertas_ids {ano}` — contas a pagar com **vencimento** no ano e situação 1
+  (em aberto); `contas_categorias {ids ≤ 60, abertas:true}` — categoria de cada conta (sem o aviso de "não é pago"),
+  com vencimento, histórico e fornecedor. Lotes de 50 pelo hub; ~5 min para ~900 títulos (limite ~3 req/s do Bling).
+- **Regras**: soma por categoria → centro (nome normalizado ou apelido da Tabela Contábil); valor **anual** por centro
+  (a tela continua dividindo por 12). Ficam de fora: subcontas **Produção Varejo / Produção Atacado** (mostradas à parte —
+  a previsão de produção sai da receita) e as **receitas**. Contas **sem categoria** (ou categoria "Sem Categoria" /
+  erro na consulta) **bloqueiam** a gravação e são listadas (vencimento, fornecedor, histórico, valor, nº no Bling).
+  Categorias que não batem com um centro aparecem em "Não serão gravadas".
+- **Prévia**: Realizado do ano anterior (até o último mês lançado) e **anualizado** (÷ meses × 12), Previsto atual,
+  Previsto Bling, Dif. × anualizado (R$ e %), Status (novo/altera/igual/vai a zero, contra o previsto atual).
+- **Gravação**: copia o previsto do ano para `cda_pa_orcamento_previsto_hist` (ano, centro, valor, snapshot_em,
+  snapshot_por, motivo; RLS leitura `cda_pa_pode_ler`, inclusão `cda_pa_pode_escrever`) e faz upsert em
+  `cda_pa_orcamento_previsto` de **todos os centros de despesa fora da Produção** — os sem conta no Bling vão a 0.
+- **Preview**: função `bling-api-preview` (mesmo código) + `PA_BLING_FN` no módulo para apontar o Preview para ela.
+- **Primeira carga (13/12/2026)**: Previsto 2027 das despesas exceto Produção = R$ 1.052.526,94 (R$ 87.710,58/mês).
+
 ## 18. Prestação de Contas — nomenclatura e desconto pelo Valor total — dez/2026
 
 Decisões de Cardoso (08/12/2026):
