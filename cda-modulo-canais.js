@@ -110,13 +110,28 @@ function canNumeros(c){
   canCache.vendas.forEach(function(v){if(String(v.canal_id)!==String(c.id))return;n.pedidos+=+v.pedidos||0;n.pecas+=+v.pecas||0;n.valor+=+v.valor||0;});
   n.ticket=n.pecas?n.valor/n.pecas:null;return n;
 }
+// 16/12/2026: filtros em cascata — Segmento → Grupo → Collab → Canal. Cada lista só mostra o que existe
+// dentro dos filtros anteriores; uma escolha que deixou de existir volta para "Todos".
+function canPassaSeg(c){return !canEstado.segmento||canSegmento(c)===canEstado.segmento;}
+function canPassaGrupo(c){if(canEstado.grupo==='sem')return !c.grupo_id;return !canEstado.grupo||String(c.grupo_id)===String(canEstado.grupo);}
+function canPassaCollab(c){return !canEstado.collab||String(c.parceiro_id)===String(canEstado.collab);}
+function canOpcoesGrupos(){return canCache.grupos.filter(function(g){return canCache.canais.some(function(c){return String(c.grupo_id)===String(g.id)&&canPassaSeg(c);});});}
+function canOpcoesCollabs(){
+  if(!canEstado.segmento&&!canEstado.grupo)return canCache.parceiros; // sem filtro anterior: todos (inclui collab ainda sem canal)
+  return canCache.parceiros.filter(function(p){return canCache.canais.some(function(c){return String(c.parceiro_id)===String(p.id)&&canPassaSeg(c)&&canPassaGrupo(c);});});
+}
+function canOpcoesCanais(){return canCache.canais.filter(function(c){return canPassaSeg(c)&&canPassaGrupo(c)&&canPassaCollab(c);});}
+function canAjustarFiltros(){
+  if(canEstado.grupo&&canEstado.grupo!=='sem'&&!canOpcoesGrupos().some(function(g){return String(g.id)===String(canEstado.grupo);}))canEstado.grupo='';
+  if(canEstado.grupo==='sem'&&!canCache.canais.some(function(c){return !c.grupo_id&&canPassaSeg(c);}))canEstado.grupo='';
+  if(canEstado.collab&&!canOpcoesCollabs().some(function(p){return String(p.id)===String(canEstado.collab);}))canEstado.collab='';
+  if(canEstado.canal&&!canOpcoesCanais().some(function(c){return String(c.id)===String(canEstado.canal);}))canEstado.canal='';
+}
 function canFiltrados(){
+  canAjustarFiltros();
   return canCache.canais.filter(function(c){
     if(canEstado.canal&&String(c.id)!==String(canEstado.canal))return false;
-    if(canEstado.segmento&&canSegmento(c)!==canEstado.segmento)return false;
-    if(canEstado.grupo==='sem'){if(c.grupo_id)return false;}else if(canEstado.grupo&&String(c.grupo_id)!==String(canEstado.grupo))return false;
-    if(canEstado.collab&&String(c.parceiro_id)!==String(canEstado.collab))return false;
-    return true;
+    return canPassaSeg(c)&&canPassaGrupo(c)&&canPassaCollab(c);
   });
 }
 
@@ -146,20 +161,21 @@ function canRender(){
 // Filtros comuns a Canais de Venda e Collabs / Vendedores: Segmento · Grupo · Collab · Canal · Período
 function canSel(id,lab,opts,val,onch){return '<label>'+lab+'<select id="'+id+'" onchange="'+onch+'">'+opts.map(function(o){return '<option value="'+canEsc(o[0])+'"'+(String(o[0])===String(val)?' selected':'')+'>'+canEsc(o[1])+'</option>';}).join('')+'</select></label>';}
 function canFiltrosHTML(fn){
-  var gruposUsados=canCache.grupos.filter(function(g){return canCache.canais.some(function(c){return String(c.grupo_id)===String(g.id);});});
+  canAjustarFiltros();
+  var gruposUsados=canOpcoesGrupos(),collabsOp=canOpcoesCollabs(),canaisOp=canOpcoesCanais();
   var canalSel=canEstado.canal?canCache.canais.find(function(c){return String(c.id)===String(canEstado.canal);}):null;
   var P=canPeriodo();
   return canSel('can-f-seg','Segmento',[['','Todos'],['varejo','Varejo'],['atacado','Atacado']],canEstado.segmento,'canEstado.segmento=this.value;'+fn+'()')+
     canSel('can-f-grupo','Grupo',[['','Todos'],['sem','Sem grupo']].concat(gruposUsados.map(function(g){return [g.id,g.nome];})),canEstado.grupo,'canEstado.grupo=this.value;'+fn+'()')+
-    canSel('can-f-collab','Collab',[['','Todos']].concat(canCache.parceiros.map(function(p){return [p.id,p.nome];})),canEstado.collab,'canEstado.collab=this.value;'+fn+'()')+
-    '<label>Canal<input id="can-f-canal" list="can-l-canais" placeholder="Todos — digite para escolher" value="'+canEsc(canalSel?canalSel.nome:'')+'" onchange="canEscolherCanal(this.value,\''+fn+'\')" style="min-width:230px"><datalist id="can-l-canais">'+canCache.canais.slice().sort(function(a,b){return String(a.nome).localeCompare(b.nome);}).map(function(c){return '<option value="'+canEsc(c.nome)+'">';}).join('')+'</datalist></label>'+
+    canSel('can-f-collab','Collab',[['','Todos']].concat(collabsOp.slice().sort(function(a,b){return String(a.nome).localeCompare(b.nome);}).map(function(p){return [p.id,p.nome];})),canEstado.collab,'canEstado.collab=this.value;'+fn+'()')+
+    '<label>Canal<input id="can-f-canal" list="can-l-canais" placeholder="Todos — digite para escolher" value="'+canEsc(canalSel?canalSel.nome:'')+'" onchange="canEscolherCanal(this.value,\''+fn+'\')" style="min-width:230px"><datalist id="can-l-canais">'+canaisOp.slice().sort(function(a,b){return String(a.nome).localeCompare(b.nome);}).map(function(c){return '<option value="'+canEsc(c.nome)+'">';}).join('')+'</datalist></label>'+
     canSel('can-f-per','Período',[['ano','Ano atual'],['12m','Últimos 12 meses'],['tudo','Todo o histórico'],['custom','Personalizado']],canEstado.periodo,'canTrocarPeriodo(this.value,\''+fn+'\')')+
     (canEstado.periodo==='custom'?'<label>De<input type="month" value="'+canEsc(canEstado.de||P.de)+'" onchange="canEstado.de=this.value;canTrocarPeriodo(\'custom\',\''+fn+'\')"></label><label>Até<input type="month" value="'+canEsc(canEstado.ate||P.ate)+'" onchange="canEstado.ate=this.value;canTrocarPeriodo(\'custom\',\''+fn+'\')"></label>':'');
 }
 function canEscolherCanal(nome,fn){
   var t=canNorm(nome);
   if(!t)canEstado.canal='';
-  else{var c=canCache.canais.find(function(x){return canNorm(x.nome)===t;})||canCache.canais.find(function(x){return canNorm(x.nome).indexOf(t)>=0;});
+  else{var op=canOpcoesCanais(),c=op.find(function(x){return canNorm(x.nome)===t;})||op.find(function(x){return canNorm(x.nome).indexOf(t)>=0;});
     if(!c)showToast('Canal não encontrado: escolha um nome da lista.','info');canEstado.canal=c?String(c.id):'';}
   window[fn]();
 }
